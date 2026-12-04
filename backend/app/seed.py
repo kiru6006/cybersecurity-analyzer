@@ -18,6 +18,7 @@ from app.connectors.seed_connectors import seed_connectors_and_blindspots
 from app.findings.models import ApprovalRequest, Asset, Finding
 from app.graph.seed_topology import seed_graph_topology
 from app.tenancy.models import BusinessUnit, Team, Tenant, User
+from app.threat_intel.seed_ti import seed_threat_intelligence
 
 
 def seed_demo_data(db: Session) -> None:
@@ -449,6 +450,7 @@ def seed_demo_data(db: Session) -> None:
     db.commit()
     seed_graph_topology(db)
     seed_connectors_and_blindspots(db)
+    seed_threat_intelligence(db)
 
     append_audit_event(
         db,

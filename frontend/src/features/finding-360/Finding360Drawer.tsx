@@ -125,6 +125,38 @@ export function Finding360Drawer({
           </div>
         </section>
 
+        {/* Explainable 7-Factor Risk Breakdown & Adversary Attribution (DOC-10) */}
+        {finding.risk_explanation && (
+          <section className="mt-5 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold uppercase tracking-wider text-zinc-400">
+                Why This Risk Score ({finding.risk_explanation.score}/100 · DOC-10)
+              </h3>
+              {finding.risk_explanation.override_applied && (
+                <Badge variant="critical">{finding.risk_explanation.override_reason}</Badge>
+              )}
+            </div>
+            <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+              {finding.risk_explanation.factors.map((f) => (
+                <div key={f.key} className="flex items-center justify-between rounded border border-zinc-800 px-2.5 py-1">
+                  <span className="text-zinc-300">{f.label}</span>
+                  <span className="font-mono text-emerald-300">+{f.weighted_points} pts</span>
+                </div>
+              ))}
+            </div>
+            {finding.matched_threat_actors && finding.matched_threat_actors.length > 0 && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-zinc-800 pt-2">
+                <span className="text-zinc-400">Attributed Adversaries:</span>
+                {finding.matched_threat_actors.map((act) => (
+                  <Badge key={act.actor_name} variant="high">
+                    {act.actor_name} ({act.matched_techniques.join(", ")})
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Ownership-Evidence Graph Path & RACI */}
         <section className="mt-5 grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">

@@ -66,6 +66,20 @@ export interface FindingRecord {
   verified_rescan: boolean;
   fingerprint?: string | null;
   occurrence_count?: number;
+  risk_explanation?: RiskEvaluationPayload;
+  matched_threat_actors?: Array<{
+    actor_name: string;
+    active_campaign: string;
+    matched_techniques: string[];
+  }>;
+  cve_intelligence?: Array<{
+    cve_id: string;
+    cvss_base: number;
+    epss_score: number;
+    in_cisa_kev: boolean;
+    kev_due_date: string | null;
+    summary: string;
+  }>;
   asset?: {
     id: string;
     name: string;
@@ -242,6 +256,75 @@ export interface IngestResult {
   reason?: string;
 }
 
+export interface RiskFactorBreakdown {
+  key: string;
+  label: string;
+  weight: number;
+  normalized_value: number;
+  weighted_points: number;
+}
+
+export interface RiskEvaluationPayload {
+  score: number;
+  base_score: number;
+  band: "critical" | "high" | "medium" | "low";
+  confidence: number;
+  override_applied: boolean;
+  override_reason: string | null;
+  factors: RiskFactorBreakdown[];
+}
+
+export interface RiskSimulationInput {
+  cvss_base: number;
+  epss_score: number;
+  in_cisa_kev: boolean;
+  internet_exposed: boolean;
+  criticality_tier: string;
+  data_classification: string;
+  has_compensating_control: boolean;
+  reachable_services_count: number;
+  issue_type: string;
+  regulatory_residency_trigger: boolean;
+}
+
+export interface ThreatIntelOverviewPayload {
+  tenant_id: string;
+  correlated_incidents: Array<{
+    id: string;
+    title: string;
+    attributed_actor: string;
+    finding_ids: string[];
+    mitre_chain: string[];
+    severity: "critical" | "high" | "medium" | "low";
+    blast_radius_summary: string;
+  }>;
+  adversary_exposures: Array<{
+    id: string;
+    actor_name: string;
+    origin_profile: string;
+    active_campaign: string;
+    description: string;
+    techniques: string[];
+    exposed_findings_count: number;
+    exposed_findings: Array<{ id: string; title: string; risk_score: number }>;
+  }>;
+  mitre_heatmap: Array<{
+    technique_id: string;
+    open_findings_count: number;
+    domains: string[];
+    finding_ids: string[];
+  }>;
+  kev_epss_watchlist: Array<{
+    cve_id: string;
+    cvss_base: number;
+    epss_score: number;
+    in_cisa_kev: boolean;
+    kev_due_date: string | null;
+    affected_product: string;
+    summary: string;
+  }>;
+}
+
 const API_BASE = "/api/v1";
 
 async function apiRequest<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
@@ -304,4 +387,11 @@ export const api = {
     });
     return (await res.json()) as IngestResult;
   },
+  getThreatIntelOverview: (token: string) =>
+    apiRequest<ThreatIntelOverviewPayload>("/threat-intel/overview", token),
+  simulateRisk: (token: string, input: RiskSimulationInput) =>
+    apiRequest<RiskEvaluationPayload>("/risk/simulate", token, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
 };

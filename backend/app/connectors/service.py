@@ -21,7 +21,9 @@ from app.core.taxonomy import (
 )
 from app.findings.models import Asset, Finding
 from app.graph.models import GraphEdge, GraphNode
-from app.tenancy.models import Team
+from app.risk.engine import RiskInputs, evaluate_contextual_risk
+from app.tenancy.models import BusinessUnit, Team
+from app.threat_intel.models import CveIntel
 
 
 class NormalizationError(ValueError):
@@ -277,11 +279,26 @@ def ingest_connector_event(
             "occurrence_count": existing.occurrence_count,
         }
 
-    # Resolve deterministic ownership from Asset -> Team graph (BR-01)
+    # Resolve deterministic ownership from Asset -> Team graph (BR-01) & 7-factor KEV/EPSS risk (DOC-10)
     team = db.get(Team, asset.owner_team_id) if asset.owner_team_id else None
+    bu = db.get(BusinessUnit, asset.business_unit_id)
+    cve = db.get(CveIntel, candidate.rule_id.upper()) if candidate.rule_id.upper().startswith("CVE-") else None
+    scored = evaluate_contextual_risk(
+        RiskInputs(
+            cvss_base=cve.cvss_base if cve else (9.0 if candidate.business_impact == BusinessImpact.CRITICAL else 7.2),
+            epss_score=cve.epss_score if cve else 0.45,
+            in_cisa_kev=bool(cve and cve.in_cisa_kev),
+            internet_exposed=asset.internet_exposed,
+            criticality_tier=bu.criticality_tier if bu else "tier_1",
+            data_classification=asset.data_classification,
+            has_compensating_control=False,
+            reachable_services_count=1,
+            issue_type=candidate.issue_type,
+        )
+    )
     responsible_label = team.name if team else "UNOWNED (Escalated to Domain Lead)"
     new_id = f"fnd-{connector_key[:3]}-{uuid.uuid4().hex[:6]}"
-    sla_hours = 24 if candidate.business_impact == BusinessImpact.CRITICAL else 168
+    sla_hours = 24 if scored["band"] == BusinessImpact.CRITICAL else 168
 
     finding = Finding(
         id=new_id,
@@ -294,7 +311,7 @@ def ingest_connector_event(
         threat_origin=candidate.threat_origin,
         mitre_techniques_json=json.dumps(candidate.mitre_techniques),
         issue_type=candidate.issue_type,
-        business_impact=candidate.business_impact,
+        business_impact=scored["band"],
         raci_json=json.dumps(
             {
                 "responsible": responsible_label,
@@ -306,8 +323,8 @@ def ingest_connector_event(
         scan_category=candidate.scan_category,
         lifecycle_stage=LifecycleStage.ASSIGNED if team else LifecycleStage.NEW,
         owner_team_id=asset.owner_team_id,
-        risk_score=candidate.risk_score + (3 if asset.internet_exposed else 0),
-        risk_confidence=0.93,
+        risk_score=scored["score"],
+        risk_confidence=scored["confidence"],
         sla_hours_remaining=sla_hours,
         source_scanner=candidate.source_scanner,
         ocsf_class_uid=candidate.ocsf_class_uid,

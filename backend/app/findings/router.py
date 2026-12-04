@@ -18,6 +18,7 @@ from app.rbac.policy import (
     can_view_finding,
     check_separation_of_duties,
 )
+from app.threat_intel.router import compute_finding_enrichment
 
 
 class StageUpdateRequest(BaseModel):
@@ -220,7 +221,9 @@ def build_findings_router() -> APIRouter:
                 )
             )
         )
-        return _serialize_finding(f, asset, approvals)
+        result = _serialize_finding(f, asset, approvals)
+        result.update(compute_finding_enrichment(db, f, asset))
+        return result
 
     @router.post("/findings/{finding_id}/verify")
     def run_verification_rescan(

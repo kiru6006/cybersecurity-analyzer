@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Filter, Layers, Network, Radar, RotateCcw, Server, Shield } from "lucide-react";
+import { AlertTriangle, Crosshair, Filter, Layers, Network, Radar, RotateCcw, Server, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,6 +8,7 @@ import { AuditLedgerPanel } from "@/features/audit/AuditLedgerPanel";
 import { Finding360Drawer } from "@/features/finding-360/Finding360Drawer";
 import { KnowledgeGraphView } from "@/features/graph/KnowledgeGraphView";
 import { ScanCentreView } from "@/features/scan-centre/ScanCentreView";
+import { ThreatIntelView } from "@/features/threat-intel/ThreatIntelView";
 import {
   api,
   type Asset360Record,
@@ -20,6 +21,7 @@ import {
   type Persona,
   type ScanCentrePayload,
   type TaxonomyCatalog,
+  type ThreatIntelOverviewPayload,
 } from "@/lib/api";
 import { formatSlug } from "@/lib/utils";
 
@@ -52,12 +54,13 @@ export function App() {
   const [activePersona, setActivePersona] = useState<Persona | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"findings" | "assets" | "graph" | "scans">("findings");
+  const [activeTab, setActiveTab] = useState<"findings" | "assets" | "graph" | "scans" | "ti">("findings");
   const [filters, setFilters] = useState<PivotFilters>(readFiltersFromUrl);
   const [findings, setFindings] = useState<FindingRecord[]>([]);
   const [assets, setAssets] = useState<AssetSummaryRecord[]>([]);
   const [graphOverview, setGraphOverview] = useState<GraphOverviewPayload | null>(null);
   const [scanCentre, setScanCentre] = useState<ScanCentrePayload | null>(null);
+  const [threatIntel, setThreatIntel] = useState<ThreatIntelOverviewPayload | null>(null);
   const [ingestStatus, setIngestStatus] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<MetricsSummary | null>(null);
   const [auditEvents, setAuditEvents] = useState<AuditEventRecord[]>([]);
@@ -123,11 +126,12 @@ export function App() {
     const auditPromise = api.listAuditEvents(token).catch(() => []);
     const scanPromise = api.getScanCentre(token).catch(() => null);
     try {
-      const [fList, aList, gOver, sCentre, mSum, aEvents] = await Promise.all([
+      const [fList, aList, gOver, sCentre, tiOver, mSum, aEvents] = await Promise.all([
         api.listFindings(token, queryParams),
         api.listAssets(token, filters.unowned_only),
         api.getGraphOverview(token),
         scanPromise,
+        api.getThreatIntelOverview(token),
         api.getMetrics(token),
         auditPromise,
       ]);
@@ -135,6 +139,7 @@ export function App() {
       setAssets(aList);
       setGraphOverview(gOver);
       setScanCentre(sCentre);
+      setThreatIntel(tiOver);
       setMetrics(mSum);
       setAuditEvents(aEvents);
       setAccessDeniedReason(null);
@@ -142,6 +147,7 @@ export function App() {
       setFindings([]);
       setAssets([]);
       setGraphOverview(null);
+      setThreatIntel(null);
       setScanCentre(await scanPromise);
       setMetrics(null);
       setAuditEvents(await auditPromise);
@@ -365,6 +371,13 @@ export function App() {
             >
               <Radar className="h-3.5 w-3.5" /> Scan Intelligence Centre
             </Button>
+            <Button
+              variant={activeTab === "ti" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setActiveTab("ti")}
+            >
+              <Crosshair className="h-3.5 w-3.5" /> Threat Intel & Risk Lab
+            </Button>
           </nav>
         )}
 
@@ -506,6 +519,12 @@ export function App() {
               </div>
             )}
           </Card>
+        ) : activeTab === "ti" ? (
+          <ThreatIntelView
+            overview={threatIntel}
+            onOpenFinding={(id) => void openFinding360(id)}
+            onSimulateRisk={(inp) => api.simulateRisk(token ?? "", inp)}
+          />
         ) : activeTab === "scans" ? (
           <ScanCentreView
             centre={scanCentre}
