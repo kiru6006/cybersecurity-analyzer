@@ -30,3 +30,18 @@ Hunting workspace, simulation/tabletop, FinOps, mobile on-call (ack/escalate/app
 - **Palette & Tokens:** Slate/zinc command surface, semantic severity badges (`critical`, `high`, `medium`, `low` with text + icon, never colour-only), monospace for hashes/CVEs/ATT&CK IDs.
 - **3-Pane Layout:** Left navigation + Role Switcher · Centre Category Pivot Bar (9 axes synced to URL query params) + Workspace Table/Cards · Right Slide-Over Drawer for Finding 360° & Approval Gates.
 - **Mandatory States:** Skeleton loading, explicit empty-filter reset CTA, offline/SSE-reconnecting banner, and denied-permission explanation card (e.g. `platform_admin` finding isolation).
+
+## P8-08 accessibility and mobile implementation
+
+The existing CyberSentinel visual system is preserved. Finding 360° and Asset 360°
+drawers now trap and restore focus, close with Escape, lock background scrolling and
+make the background inert while open. Table records expose native button actions,
+scroll regions are keyboard-focusable, the skip link and critical controls meet the
+44px mobile target, and reduced-motion preferences disable smooth scrolling.
+
+At 390px the Finding 360° footer keeps acknowledge, escalate, approve, verify and close
+actions visible in a wrapping sticky action area. The backend adds a tenant-safe,
+permission-checked and idempotent manual escalation endpoint with an audit event. Local
+Playwright + axe checks pass at 390px and 1440px. P8-08 remains verification pending
+until the GitHub CI run passes and the incomplete Better Design comprehension/geometry
+review is resolved; the service quota was exhausted before the final recheck.

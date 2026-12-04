@@ -617,6 +617,15 @@ export const api = {
       token,
       { method: "POST" },
     ),
+  escalateFinding: (token: string, findingId: string, reason: string) =>
+    apiRequest<{ id: string; status: string; escalated_to: string }>(
+      `/remediation/findings/${findingId}/escalate`,
+      token,
+      {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      },
+    ),
   reassignLeaver: (token: string, departedUserId: string, fallbackUserId: string) =>
     apiRequest<{ reassigned_count: number; reassigned_plans: string[] }>(
       "/remediation/leaver-reassignment",

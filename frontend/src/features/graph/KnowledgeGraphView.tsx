@@ -119,7 +119,7 @@ export function KnowledgeGraphView({ overview, onOpenFinding, onOpenAsset }: Kno
           </div>
         </div>
 
-        <div className="mt-3 overflow-x-auto">
+        <div tabIndex={0} aria-label="Scrollable ownership graph" className="mt-3 overflow-x-auto">
           <svg
             viewBox={`0 0 1100 ${positioned.height}`}
             className="w-full min-w-[900px] select-none rounded-md bg-zinc-950/80"

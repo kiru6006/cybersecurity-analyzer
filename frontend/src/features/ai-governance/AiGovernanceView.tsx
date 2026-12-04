@@ -142,7 +142,7 @@ export function AiGovernanceView({
                 </div>
               </div>
               <p className="mt-2 text-zinc-200">{run.triage_verdict}</p>
-              <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded border border-zinc-800/80 bg-zinc-900/80 p-2 font-mono text-[11px] text-zinc-400">
+              <pre tabIndex={0} aria-label="Scrollable sanitized AI log" className="mt-2 overflow-x-auto whitespace-pre-wrap rounded border border-zinc-800/80 bg-zinc-900/80 p-2 font-mono text-[11px] text-zinc-400">
                 {run.sanitized_log_preview}
               </pre>
               {run.citations.length > 0 && (
@@ -176,7 +176,7 @@ export function AiGovernanceView({
               >
                 <div>
                   <span className="font-mono text-emerald-300">{fb.finding_id}</span>
-                  <span className="mx-2 text-zinc-500">·</span>
+                  <span className="mx-2 text-zinc-400">·</span>
                   <span className="text-zinc-300">{fb.reason}</span>
                 </div>
                 <Badge variant={fb.verdict === "TRUE_POSITIVE" ? "verified" : "high"}>{fb.verdict}</Badge>

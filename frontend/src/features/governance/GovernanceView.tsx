@@ -167,7 +167,7 @@ export function GovernanceView({
                   >
                     {ex.finding_id}
                   </button>
-                  <span className="text-zinc-500">· Requester: {ex.requester_id}</span>
+                  <span className="text-zinc-400">· Requester: {ex.requester_id}</span>
                 </div>
                 <Badge
                   variant={
@@ -203,7 +203,7 @@ export function GovernanceView({
           <ShieldCheck className="h-4 w-4 text-emerald-400" />
           Control Library & Live Drift Mapping ({governance.controls.length})
         </h2>
-        <div className="mt-2 overflow-x-auto">
+        <div tabIndex={0} aria-label="Scrollable governance controls table" className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-zinc-800 text-zinc-400">
               <tr>

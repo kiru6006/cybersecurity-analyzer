@@ -285,7 +285,7 @@ export function ThreatIntelView({ overview, onOpenFinding, onSimulateRisk }: Thr
               {simResult.factors.map((f) => (
                 <div key={f.key} className="flex items-center justify-between rounded border border-zinc-800/80 px-2.5 py-1.5">
                   <span className="text-zinc-300">
-                    {f.label} <span className="text-zinc-500">(w={f.weight})</span>
+                    {f.label} <span className="text-zinc-400">(w={f.weight})</span>
                   </span>
                   <span className="font-mono text-emerald-300">+{f.weighted_points} pts</span>
                 </div>

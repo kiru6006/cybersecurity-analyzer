@@ -1,8 +1,8 @@
-import { useEffect } from "react";
-import { Bot, CheckCircle2, FileCheck2, GitBranch, Lock, ShieldAlert, X } from "lucide-react";
+import { BellRing, Bot, CheckCircle2, FileCheck2, GitBranch, Lock, ShieldAlert, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AgentRunRecord, FindingRecord } from "@/lib/api";
+import { useModalFocus } from "@/lib/useModalFocus";
 import { formatSlug } from "@/lib/utils";
 
 interface Finding360DrawerProps {
@@ -15,6 +15,8 @@ interface Finding360DrawerProps {
   onSubmitFeedback: (findingId: string, runId: string | null, verdict: "TRUE_POSITIVE" | "FALSE_POSITIVE") => void;
   onVerify: (findingId: string) => void;
   onCloseFinding: (findingId: string) => void;
+  onAcknowledge: (findingId: string) => void;
+  onEscalate: (findingId: string) => void;
   onApprove: (approvalId: string, decision: "APPROVED" | "REJECTED") => void;
 }
 
@@ -28,18 +30,15 @@ export function Finding360Drawer({
   onSubmitFeedback,
   onVerify,
   onCloseFinding,
+  onAcknowledge,
+  onEscalate,
   onApprove,
 }: Finding360DrawerProps) {
-  useEffect(() => {
-    if (!finding) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [finding, onClose]);
+  const dialogRef = useModalFocus<HTMLElement>(Boolean(finding), onClose);
 
   if (!finding) return null;
+  const pendingApproval = finding.approvals?.find((approval) => approval.status === "PENDING");
+  const acknowledged = finding.lifecycle_stage !== "new";
 
   return (
     <div
@@ -48,7 +47,11 @@ export function Finding360Drawer({
       aria-modal="true"
       aria-labelledby="finding-360-title"
     >
-      <aside className="flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-zinc-800 bg-zinc-950 p-6">
+      <aside
+        ref={dialogRef}
+        tabIndex={-1}
+        className="flex h-full w-full max-w-3xl flex-col overflow-y-auto overscroll-contain border-l border-zinc-800 bg-zinc-950 p-4 sm:p-6"
+      >
         <div className="flex items-start justify-between gap-4 border-b border-zinc-800 pb-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -93,39 +96,39 @@ export function Finding360Drawer({
           </h3>
           <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 text-xs sm:grid-cols-3">
             <div>
-              <span className="text-zinc-500">1. Primary Domain:</span>{" "}
+              <span className="text-zinc-400">1. Primary Domain:</span>{" "}
               <span className="font-medium text-zinc-200">{formatSlug(finding.primary_domain)}</span>
             </div>
             <div>
-              <span className="text-zinc-500">2. Surfaces:</span>{" "}
+              <span className="text-zinc-400">2. Surfaces:</span>{" "}
               <span className="font-medium text-zinc-200">{finding.surfaces.map(formatSlug).join(", ")}</span>
             </div>
             <div>
-              <span className="text-zinc-500">3. Threat Origin:</span>{" "}
+              <span className="text-zinc-400">3. Threat Origin:</span>{" "}
               <span className="font-medium text-zinc-200">{formatSlug(finding.threat_origin)}</span>
             </div>
             <div>
-              <span className="text-zinc-500">4. MITRE ATT&CK:</span>{" "}
+              <span className="text-zinc-400">4. MITRE ATT&CK:</span>{" "}
               <span className="font-mono text-emerald-300">{finding.mitre_techniques.join(", ")}</span>
             </div>
             <div>
-              <span className="text-zinc-500">5. Issue Type:</span>{" "}
+              <span className="text-zinc-400">5. Issue Type:</span>{" "}
               <span className="font-medium text-zinc-200">{formatSlug(finding.issue_type)}</span>
             </div>
             <div>
-              <span className="text-zinc-500">6. Impact:</span>{" "}
+              <span className="text-zinc-400">6. Impact:</span>{" "}
               <span className="font-medium text-zinc-200">{formatSlug(finding.business_impact)}</span>
             </div>
             <div>
-              <span className="text-zinc-500">7. Scan Category:</span>{" "}
+              <span className="text-zinc-400">7. Scan Category:</span>{" "}
               <span className="font-medium text-zinc-200">{formatSlug(finding.scan_category)}</span>
             </div>
             <div>
-              <span className="text-zinc-500">8. OCSF Class:</span>{" "}
+              <span className="text-zinc-400">8. OCSF Class:</span>{" "}
               <span className="font-mono text-zinc-200">{finding.ocsf_class_uid}</span>
             </div>
             <div>
-              <span className="text-zinc-500">9. Confidence:</span>{" "}
+              <span className="text-zinc-400">9. Confidence:</span>{" "}
               <span className="font-mono text-zinc-200">{Math.round(finding.risk_confidence * 100)}%</span>
             </div>
           </div>
@@ -196,7 +199,7 @@ export function Finding360Drawer({
             <dl className="mt-2 space-y-1 text-xs">
               {Object.entries(finding.raci).map(([roleKey, assignee]) => (
                 <div key={roleKey} className="flex justify-between gap-2">
-                  <dt className="text-zinc-500 capitalize">{roleKey}:</dt>
+                  <dt className="text-zinc-400 capitalize">{roleKey}:</dt>
                   <dd className="text-right font-medium text-zinc-200">{assignee}</dd>
                 </div>
               ))}
@@ -282,11 +285,11 @@ export function Finding360Drawer({
               <div key={ev.id} className="rounded-md border border-zinc-800 bg-zinc-900 p-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-zinc-200">{ev.source}</span>
-                  <span className="font-mono text-[11px] text-zinc-500">
+                  <span className="font-mono text-[11px] text-zinc-400">
                     sha256:{ev.sha256.slice(0, 16)}…
                   </span>
                 </div>
-                <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap font-mono text-zinc-300">
+                <pre tabIndex={0} aria-label={`Scrollable evidence from ${ev.source}`} className="mt-1.5 overflow-x-auto whitespace-pre-wrap font-mono text-zinc-300">
                   {ev.excerpt}
                 </pre>
               </div>
@@ -309,16 +312,13 @@ export function Finding360Drawer({
                 <p className="mt-1 text-zinc-400">
                   Rollback plan: <span className="text-zinc-300">{apr.rollback_plan}</span>
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-zinc-500">
+                <p className="mt-1 font-mono text-[11px] text-zinc-400">
                   Requester: {apr.requester_id} (Approver must differ per BR-04)
                 </p>
                 {apr.status === "PENDING" && (
                   <div className="mt-2.5 flex gap-2">
-                    <Button variant="primary" size="sm" onClick={() => onApprove(apr.id, "APPROVED")}>
-                      Approve Execution
-                    </Button>
                     <Button variant="danger" size="sm" onClick={() => onApprove(apr.id, "REJECTED")}>
-                      Reject
+                      Reject Request
                     </Button>
                   </div>
                 )}
@@ -328,14 +328,31 @@ export function Finding360Drawer({
         )}
 
         {/* Independent Verification & Closed-Loop Gate (BR-02) */}
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
+        <footer className="sticky bottom-0 -mx-4 mt-6 border-t border-zinc-700 bg-zinc-950/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <ShieldAlert className="h-4 w-4 text-emerald-400" />
             <span>BR-02: Closure locked until independent rescan verification passes.</span>
           </div>
-          <div className="flex gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={acknowledged}
+              aria-describedby={acknowledged ? "acknowledged-state" : undefined}
+              onClick={() => onAcknowledge(finding.id)}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" /> {acknowledged ? "Acknowledged" : "Acknowledge"}
+            </Button>
+            <Button variant="danger" size="sm" onClick={() => onEscalate(finding.id)}>
+              <BellRing className="h-3.5 w-3.5" /> Escalate
+            </Button>
+            {pendingApproval && (
+              <Button variant="primary" size="sm" onClick={() => onApprove(pendingApproval.id, "APPROVED")}>
+                Approve
+              </Button>
+            )}
             <Button variant="secondary" size="sm" onClick={() => onVerify(finding.id)}>
-              Run Verification Rescan
+              Verify
             </Button>
             <Button
               variant="primary"
@@ -347,6 +364,11 @@ export function Finding360Drawer({
               {finding.lifecycle_stage === "closed" ? "Verified Closed" : "Close Finding"}
             </Button>
           </div>
+          {acknowledged && (
+            <p id="acknowledged-state" className="mt-1.5 text-[11px] text-zinc-400">
+              This finding is already acknowledged in the {formatSlug(finding.lifecycle_stage)} stage.
+            </p>
+          )}
         </footer>
       </aside>
     </div>

@@ -299,6 +299,38 @@ export function App() {
     }
   };
 
+  const handleAcknowledgeFinding = async (id: string) => {
+    if (!token) return;
+    try {
+      await api.updateStage(token, id, "triaged", "Acknowledged from responsive Finding 360 actions");
+      const updated = await api.getFinding360(token, id);
+      setSelectedFinding(updated);
+      setDrawerFeedback("Finding acknowledged and moved to triaged.");
+      await refreshWorkspace();
+    } catch (err) {
+      setDrawerFeedback(err instanceof Error ? err.message : "Acknowledgement denied");
+    }
+  };
+
+  const handleEscalateFinding = async (id: string) => {
+    if (!token) return;
+    try {
+      const result = await api.escalateFinding(
+        token,
+        id,
+        "Analyst requested immediate accountable-owner review from Finding 360",
+      );
+      setDrawerFeedback(
+        result.status === "ALREADY_ESCALATED"
+          ? `Already escalated to ${result.escalated_to}.`
+          : `Escalated to ${result.escalated_to}.`,
+      );
+      await refreshWorkspace();
+    } catch (err) {
+      setDrawerFeedback(err instanceof Error ? err.message : "Escalation denied");
+    }
+  };
+
   const handleApprove = async (approvalId: string, decision: "APPROVED" | "REJECTED") => {
     if (!token || !selectedFinding) return;
     try {
@@ -466,7 +498,13 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="border-b border-zinc-800 bg-zinc-950/90 px-6 py-3.5">
+      <a
+        href="#main-content"
+        className="pointer-events-none fixed left-3 top-3 z-[60] flex min-h-11 min-w-44 -translate-y-20 items-center justify-center rounded-md bg-emerald-500 px-4 py-2 font-semibold text-zinc-950 opacity-0 transition-transform focus:pointer-events-auto focus:translate-y-0 focus:opacity-100"
+      >
+        Skip to main content
+      </a>
+      <header className="border-b border-zinc-800 bg-zinc-950/90 px-4 py-3.5 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-700/60 bg-emerald-950/60">
@@ -498,7 +536,7 @@ export function App() {
                 aria-label="Switch active role persona and tenant"
                 value={activePersona?.id ?? ""}
                 onChange={(e) => void switchPersona(e.target.value)}
-                className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100"
+                className="min-h-11 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 sm:min-h-10"
               >
                 {personas.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -511,7 +549,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-6 py-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-5 focus:outline-none sm:px-6 sm:py-6">
         {/* Executive & Operational Outcome Strip */}
         {metrics && (
           <section aria-label="Operational KPIs" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -540,10 +578,15 @@ export function App() {
 
         {/* Module Workspace Switcher */}
         {!accessDeniedReason && (
-          <nav aria-label="Command Centre Workspaces" className="mt-5 flex flex-wrap gap-2">
+          <nav
+            aria-label="Command Centre Workspaces"
+            className="mt-5 flex snap-x gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          >
             <Button
               variant={activeTab === "findings" ? "primary" : "secondary"}
               size="sm"
+              className="shrink-0 snap-start"
+              aria-current={activeTab === "findings" ? "page" : undefined}
               onClick={() => setActiveTab("findings")}
             >
               <Layers className="h-3.5 w-3.5" /> Findings Queue & Pivot
@@ -551,6 +594,8 @@ export function App() {
             <Button
               variant={activeTab === "assets" ? "primary" : "secondary"}
               size="sm"
+              className="shrink-0 snap-start"
+              aria-current={activeTab === "assets" ? "page" : undefined}
               onClick={() => setActiveTab("assets")}
             >
               <Server className="h-3.5 w-3.5" /> Asset 360° Inventory ({assets.length})
@@ -558,6 +603,8 @@ export function App() {
             <Button
               variant={activeTab === "graph" ? "primary" : "secondary"}
               size="sm"
+              className="shrink-0 snap-start"
+              aria-current={activeTab === "graph" ? "page" : undefined}
               onClick={() => setActiveTab("graph")}
             >
               <Network className="h-3.5 w-3.5" /> Knowledge Graph & Weak Links
@@ -565,6 +612,8 @@ export function App() {
             <Button
               variant={activeTab === "scans" ? "primary" : "secondary"}
               size="sm"
+              className="shrink-0 snap-start"
+              aria-current={activeTab === "scans" ? "page" : undefined}
               onClick={() => setActiveTab("scans")}
             >
               <Radar className="h-3.5 w-3.5" /> Scan Intelligence Centre
@@ -572,6 +621,8 @@ export function App() {
             <Button
               variant={activeTab === "ti" ? "primary" : "secondary"}
               size="sm"
+              className="shrink-0 snap-start"
+              aria-current={activeTab === "ti" ? "page" : undefined}
               onClick={() => setActiveTab("ti")}
             >
               <Crosshair className="h-3.5 w-3.5" /> Threat Intel & Risk Lab
@@ -579,6 +630,8 @@ export function App() {
             <Button
               variant={activeTab === "remediation" ? "primary" : "secondary"}
               size="sm"
+              className="shrink-0 snap-start"
+              aria-current={activeTab === "remediation" ? "page" : undefined}
               onClick={() => setActiveTab("remediation")}
             >
               <GitPullRequest className="h-3.5 w-3.5" /> Remediation, SLA & L1–L5
@@ -586,6 +639,8 @@ export function App() {
             <Button
               variant={activeTab === "ai" ? "primary" : "secondary"}
               size="sm"
+              className="shrink-0 snap-start"
+              aria-current={activeTab === "ai" ? "page" : undefined}
               onClick={() => setActiveTab("ai")}
             >
               <Bot className="h-3.5 w-3.5" /> AI Copilot & Governance
@@ -593,6 +648,8 @@ export function App() {
             <Button
               variant={activeTab === "grc" ? "primary" : "secondary"}
               size="sm"
+              className="shrink-0 snap-start"
+              aria-current={activeTab === "grc" ? "page" : undefined}
               onClick={() => setActiveTab("grc")}
             >
               <Scale className="h-3.5 w-3.5" /> GRC, DPDP & Custody
@@ -600,6 +657,8 @@ export function App() {
             <Button
               variant={activeTab === "taxonomy" ? "primary" : "secondary"}
               size="sm"
+              className="shrink-0 snap-start"
+              aria-current={activeTab === "taxonomy" ? "page" : undefined}
               onClick={() => setActiveTab("taxonomy")}
             >
               <Compass className="h-3.5 w-3.5" /> Taxonomy Engine (20/117)
@@ -823,7 +882,7 @@ export function App() {
                 Unowned Assets Only
               </Button>
             </div>
-            <div className="mt-2 overflow-x-auto">
+            <div tabIndex={0} aria-label="Scrollable asset inventory table" className="mt-2 overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-zinc-800 text-zinc-400">
                   <tr>
@@ -839,8 +898,7 @@ export function App() {
                   {assets.map((a) => (
                     <tr
                       key={a.id}
-                      onClick={() => void openAsset360(a.id)}
-                      className="cursor-pointer transition-colors hover:bg-zinc-800/50"
+                      className="transition-colors hover:bg-zinc-800/50"
                     >
                       <td className="py-3 pr-3">
                         <Badge variant={a.max_risk_score >= 90 ? "critical" : a.max_risk_score >= 75 ? "high" : "default"}>
@@ -848,7 +906,14 @@ export function App() {
                         </Badge>
                       </td>
                       <td className="py-3 pr-3">
-                        <div className="font-medium text-zinc-100">{a.name}</div>
+                        <button
+                          type="button"
+                          onClick={() => void openAsset360(a.id)}
+                          aria-label={`Open Asset 360 for ${a.name}`}
+                          className="min-h-11 text-left font-medium text-zinc-100 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-emerald-400"
+                        >
+                          {a.name}
+                        </button>
                         <div className="mt-0.5 font-mono text-[11px] text-zinc-400">
                           {a.id} · {formatSlug(a.asset_type)} · {a.data_classification}
                         </div>
@@ -891,7 +956,7 @@ export function App() {
                 </Button>
               </div>
             ) : (
-              <div className="mt-2 overflow-x-auto">
+              <div tabIndex={0} aria-label="Scrollable findings queue table" className="mt-2 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-zinc-800 text-zinc-400">
                     <tr>
@@ -908,14 +973,20 @@ export function App() {
                     {findings.map((f) => (
                       <tr
                         key={f.id}
-                        onClick={() => void openFinding360(f.id)}
-                        className="cursor-pointer transition-colors hover:bg-zinc-800/50"
+                        className="transition-colors hover:bg-zinc-800/50"
                       >
                         <td className="py-3 pr-3">
                           <Badge variant={f.business_impact}>{f.risk_score}</Badge>
                         </td>
                         <td className="py-3 pr-3">
-                          <div className="font-medium text-zinc-100">{f.title}</div>
+                          <button
+                            type="button"
+                            onClick={() => void openFinding360(f.id)}
+                            aria-label={`Open Finding 360 for ${f.title}`}
+                            className="min-h-11 text-left font-medium text-zinc-100 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-emerald-400"
+                          >
+                            {f.title}
+                          </button>
                           <div className="mt-0.5 font-mono text-[11px] text-zinc-400">
                             {f.id} · {f.asset?.name ?? f.asset_id} · {f.source_scanner}
                           </div>
@@ -972,6 +1043,8 @@ export function App() {
         onSubmitFeedback={(id, runId, v) => void handleFindingFeedback(id, runId, v)}
         onVerify={(id) => void handleVerify(id)}
         onCloseFinding={(id) => void handleCloseFinding(id)}
+        onAcknowledge={(id) => void handleAcknowledgeFinding(id)}
+        onEscalate={(id) => void handleEscalateFinding(id)}
         onApprove={(aprId, dec) => void handleApprove(aprId, dec)}
       />
 

@@ -37,7 +37,7 @@ export function AuditLedgerPanel({ events, verification, onVerifyChain }: AuditL
         </div>
       </div>
 
-      <div className="mt-3 overflow-x-auto">
+      <div tabIndex={0} aria-label="Scrollable audit ledger table" className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-zinc-800 text-zinc-400">
             <tr>
@@ -54,7 +54,7 @@ export function AuditLedgerPanel({ events, verification, onVerifyChain }: AuditL
               <tr key={ev.id}>
                 <td className="py-2 pr-3 text-zinc-400">#{ev.seq}</td>
                 <td className="py-2 pr-3 text-zinc-200">
-                  {ev.actor_id} <span className="text-zinc-500">({ev.actor_role})</span>
+                  {ev.actor_id} <span className="text-zinc-400">({ev.actor_role})</span>
                 </td>
                 <td className="py-2 pr-3 text-zinc-200">{ev.action}</td>
                 <td className="py-2 pr-3 text-zinc-400">
@@ -63,7 +63,7 @@ export function AuditLedgerPanel({ events, verification, onVerifyChain }: AuditL
                 <td className="py-2 pr-3">
                   <Badge variant={ev.outcome === "ALLOW" ? "verified" : "critical"}>{ev.outcome}</Badge>
                 </td>
-                <td className="py-2 text-zinc-500">{ev.entry_hash.slice(0, 20)}…</td>
+                <td className="py-2 text-zinc-400">{ev.entry_hash.slice(0, 20)}…</td>
               </tr>
             ))}
           </tbody>

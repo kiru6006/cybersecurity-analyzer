@@ -62,7 +62,7 @@ export function TaxonomyEngineView({ engine, onSearch, onPivotToDomain }: Taxono
           </div>
           <div className="flex w-full max-w-md items-center gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-zinc-500" />
+              <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-zinc-400" />
               <input
                 type="search"
                 aria-label="Search modules, submodules, threats, or security tools"
@@ -119,7 +119,7 @@ export function TaxonomyEngineView({ engine, onSearch, onPivotToDomain }: Taxono
         <h2 className="border-b border-zinc-800 pb-3 text-sm font-semibold text-zinc-100">
           L4 Operational Problem → Detection → Owner → Solution Matrix ({engine.operational_patterns_l4.length})
         </h2>
-        <div className="mt-2 overflow-x-auto">
+        <div tabIndex={0} aria-label="Scrollable taxonomy mapping table" className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-zinc-800 text-zinc-400">
               <tr>

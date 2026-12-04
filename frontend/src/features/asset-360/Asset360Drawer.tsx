@@ -1,8 +1,8 @@
-import { useEffect } from "react";
 import { ArrowUpRight, GitBranch, Globe, Server, ShieldCheck, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Asset360Record } from "@/lib/api";
+import { useModalFocus } from "@/lib/useModalFocus";
 import { formatSlug } from "@/lib/utils";
 
 interface Asset360DrawerProps {
@@ -12,14 +12,7 @@ interface Asset360DrawerProps {
 }
 
 export function Asset360Drawer({ asset, onClose, onSelectFinding }: Asset360DrawerProps) {
-  useEffect(() => {
-    if (!asset) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [asset, onClose]);
+  const dialogRef = useModalFocus<HTMLElement>(Boolean(asset), onClose);
 
   if (!asset) return null;
 
@@ -30,7 +23,11 @@ export function Asset360Drawer({ asset, onClose, onSelectFinding }: Asset360Draw
       aria-modal="true"
       aria-labelledby="asset-360-title"
     >
-      <aside className="flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-zinc-800 bg-zinc-950 p-6">
+      <aside
+        ref={dialogRef}
+        tabIndex={-1}
+        className="flex h-full w-full max-w-3xl flex-col overflow-y-auto overscroll-contain border-l border-zinc-800 bg-zinc-950 p-4 sm:p-6"
+      >
         <div className="flex items-start justify-between gap-4 border-b border-zinc-800 pb-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -64,7 +61,7 @@ export function Asset360Drawer({ asset, onClose, onSelectFinding }: Asset360Draw
             </h3>
             <div className="mt-2 space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-zinc-500">Responsible Team:</span>
+                <span className="text-zinc-400">Responsible Team:</span>
                 {asset.owner_team_name ? (
                   <span className="font-semibold text-emerald-300">{asset.owner_team_name}</span>
                 ) : (
@@ -72,11 +69,11 @@ export function Asset360Drawer({ asset, onClose, onSelectFinding }: Asset360Draw
                 )}
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-zinc-500">Provenance:</span>
+                <span className="text-zinc-400">Provenance:</span>
                 <span className="font-mono text-zinc-300">{asset.owner_resolution_source}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-zinc-500">Data Class:</span>
+                <span className="text-zinc-400">Data Class:</span>
                 <span className="font-mono text-zinc-200">{asset.data_classification}</span>
               </div>
             </div>
@@ -94,7 +91,7 @@ export function Asset360Drawer({ asset, onClose, onSelectFinding }: Asset360Draw
                   </li>
                 ))
               ) : (
-                <li className="text-zinc-500">Contained to local service scope</li>
+                <li className="text-zinc-400">Contained to local service scope</li>
               )}
             </ul>
           </div>
@@ -121,10 +118,11 @@ export function Asset360Drawer({ asset, onClose, onSelectFinding }: Asset360Draw
           </h3>
           <div className="mt-2 space-y-2">
             {asset.findings.map((f) => (
-              <div
+              <button
+                type="button"
                 key={f.id}
                 onClick={() => onSelectFinding(f.id)}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900 p-3 text-xs transition-colors hover:border-emerald-700/70 hover:bg-zinc-800/70"
+                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900 p-3 text-left text-xs transition-colors hover:border-emerald-700/70 hover:bg-zinc-800/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 <div>
                   <div className="flex items-center gap-2">
@@ -136,7 +134,7 @@ export function Asset360Drawer({ asset, onClose, onSelectFinding }: Asset360Draw
                   </div>
                 </div>
                 <ArrowUpRight className="h-4 w-4 shrink-0 text-emerald-400" />
-              </div>
+              </button>
             ))}
           </div>
         </section>

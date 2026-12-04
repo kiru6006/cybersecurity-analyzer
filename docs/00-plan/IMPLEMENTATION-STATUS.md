@@ -18,7 +18,7 @@ enough.
 | P-5 Workflow | Complete | Playbooks, SoD, SLA escalation, owner rerouting and write-back |
 | P-6 AI Agents | Complete | Guarded cited pipeline, PII shield and analyst feedback |
 | P-7 Verify & GRC | Complete | Verification, controls, exceptions, clocks and custody packs |
-| P-8 Harden & Pilot | In progress | P8-01…P8-06 complete; P8-07 tooling is implemented and awaits staging load/restore evidence |
+| P-8 Harden & Pilot | In progress | P8-01…P8-06 complete; P8-07 awaits staging evidence; P8-08 is implemented out of sequence and awaits remote/manual review closure |
 
 ## P-8 sequential checklist
 
@@ -31,7 +31,7 @@ enough.
 | P8-05 | Security and supply-chain CI gates | Complete | Semgrep, Trivy, Gitleaks, SPDX SBOM and ZAP API baseline passed in [GitHub Actions run 47373548252](https://github.com/kiru6006/cybersecurity-analyzer/actions/runs/47373548252); reports/SBOM retained as run artifacts |
 | P8-06 | AI red-team corpus and scored evaluation | Complete | 12 guardrail cases, 6 citation cases and 32 labelled assertions; 100% detection/redaction/citation/factuality, 0 unsafe actions in [GitHub Actions run 47376559012](https://github.com/kiru6006/cybersecurity-analyzer/actions/runs/47376559012) |
 | P8-07 | Scale, concurrency and recovery drills | Verification pending | k6 profile, recovery recorder, evidence evaluator and runbook implemented; requires an isolated staging run at 500 eps/100 users plus measured backup restore and RPO/RTO evidence |
-| P8-08 | Accessibility and critical mobile actions | Pending | WCAG 2.2 AA audit and ack/escalate/approve responsive journeys |
+| P8-08 | Accessibility and critical mobile actions | Verification pending | Responsive acknowledge/escalate/approve/verify/close controls, modal focus/background isolation, semantic table actions, contrast repairs, Playwright + axe checks and CI job implemented; local 390/1440 checks pass, but the Better Design review quota ended before comprehension/recheck could close its geometry findings |
 | P8-09 | Controlled pilot KPI baseline and sign-off | Pending | KPI report, security sign-off, risks accepted or closed |
 | P8-10 | Promote specifications | Pending | DOC-01…17 move from DRAFT to APPROVED only after P8-09 |
 
@@ -40,3 +40,7 @@ enough.
 Proceed in numeric order. Update this file and the owning DOC after each verified item.
 Do not mark staging, security, accessibility, recovery or pilot sign-off complete from a
 local unit test.
+
+P8-08 implementation was performed out of sequence on explicit user instruction while
+P8-07 remains the active gate. Do not begin P8-09 until P8-07 staging evidence and the
+remaining P8-08 remote/manual review evidence are closed.

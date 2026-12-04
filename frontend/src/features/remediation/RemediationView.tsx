@@ -70,10 +70,11 @@ export function RemediationView({
           </h2>
           <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
             {overview.escalations.map((esc) => (
-              <div
+              <button
+                type="button"
                 key={esc.id}
                 onClick={() => onOpenFinding(esc.finding_id)}
-                className="cursor-pointer rounded-md border border-rose-800/50 bg-zinc-950 p-3 text-xs hover:border-emerald-600"
+                className="min-h-11 cursor-pointer rounded-md border border-rose-800/50 bg-zinc-950 p-3 text-left text-xs hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-semibold text-zinc-100">{esc.finding_id}</span>
@@ -81,7 +82,7 @@ export function RemediationView({
                 </div>
                 <p className="mt-1 text-zinc-300">{esc.reason}</p>
                 <p className="mt-1 text-[11px] text-amber-300">Escalated to: {esc.escalated_to}</p>
-              </div>
+              </button>
             ))}
           </div>
         </Card>
@@ -118,12 +119,12 @@ export function RemediationView({
               )}
 
               <p className="mt-2 text-zinc-300">
-                <span className="text-zinc-500">Recurrence Prevention:</span> {plan.prevention_control}
+                <span className="text-zinc-400">Recurrence Prevention:</span> {plan.prevention_control}
               </p>
 
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 pt-2.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-zinc-500">Synced Tickets:</span>
+                  <span className="text-zinc-400">Synced Tickets:</span>
                   {plan.external_tickets.length > 0 ? (
                     plan.external_tickets.map((t) => (
                       <Badge key={t.id} variant="outline" className="font-mono text-sky-300">
@@ -131,7 +132,7 @@ export function RemediationView({
                       </Badge>
                     ))
                   ) : (
-                    <span className="text-zinc-500">None</span>
+                    <span className="text-zinc-400">None</span>
                   )}
                 </div>
                 <div className="flex gap-1.5">
@@ -211,7 +212,7 @@ export function RemediationView({
               </p>
             </div>
           </div>
-          <div className="mt-2 overflow-x-auto">
+          <div tabIndex={0} aria-label="Scrollable cybersecurity taxonomy table" className="mt-2 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-zinc-800 text-zinc-400">
                 <tr>

@@ -34,6 +34,10 @@ class TicketSyncRequest(BaseModel):
     provider: str = "jira"  # jira | servicenow | slack
 
 
+class ManualEscalationRequest(BaseModel):
+    reason: str = "Analyst requested immediate accountable-owner review"
+
+
 def build_remediation_router() -> APIRouter:
     router = APIRouter(tags=["remediation-and-playbooks"])
 
@@ -251,6 +255,66 @@ def build_remediation_router() -> APIRouter:
             detail={"new_escalations": len(created)},
         )
         return {"evaluated_findings": len(open_findings), "new_escalations": created}
+
+    @router.post("/remediation/findings/{finding_id}/escalate")
+    def escalate_finding(
+        finding_id: str,
+        req: ManualEscalationRequest,
+        principal: Principal = Depends(get_current_principal),
+        db: Session = Depends(get_db),
+    ) -> dict:
+        if not can_perform(principal, "findings:triage"):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Role cannot escalate findings")
+
+        finding = db.get(Finding, finding_id)
+        if finding is None or finding.tenant_id != principal.tenant_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Finding not found")
+
+        existing = db.scalar(
+            select(SlaEscalation).where(
+                SlaEscalation.tenant_id == principal.tenant_id,
+                SlaEscalation.finding_id == finding_id,
+                SlaEscalation.level == "MANUAL",
+            )
+        )
+        if existing is not None:
+            return {
+                "id": existing.id,
+                "finding_id": existing.finding_id,
+                "level": existing.level,
+                "escalated_to": existing.escalated_to,
+                "status": "ALREADY_ESCALATED",
+            }
+
+        raci = json.loads(finding.raci_json)
+        escalation = SlaEscalation(
+            tenant_id=principal.tenant_id,
+            finding_id=finding.id,
+            level="MANUAL",
+            escalated_to=raci.get("accountable", "CISO + Accountable Owner"),
+            reason=req.reason,
+        )
+        db.add(escalation)
+        db.commit()
+        db.refresh(escalation)
+        append_audit_event(
+            db,
+            tenant_id=principal.tenant_id,
+            actor_id=principal.user_id,
+            actor_role=principal.role,
+            action="finding.manually_escalated",
+            resource_type="finding",
+            resource_id=finding.id,
+            outcome="ALLOW",
+            detail={"escalated_to": escalation.escalated_to, "reason": req.reason},
+        )
+        return {
+            "id": escalation.id,
+            "finding_id": finding.id,
+            "level": escalation.level,
+            "escalated_to": escalation.escalated_to,
+            "status": "ESCALATED",
+        }
 
     @router.post("/remediation/leaver-reassignment")
     def reassign_departed_owner(

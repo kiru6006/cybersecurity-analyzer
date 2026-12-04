@@ -96,7 +96,7 @@ export function ScanCentreView({
           <Radar className="h-4 w-4 text-emerald-400" />
           Registered Scanner & Telemetry Connectors ({centre.connectors.length})
         </h2>
-        <div className="mt-2 overflow-x-auto">
+        <div tabIndex={0} aria-label="Scrollable connector status table" className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-zinc-800 text-zinc-400">
               <tr>
@@ -145,10 +145,11 @@ export function ScanCentreView({
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {centre.blind_spot_assets.map((bs) => (
-              <div
+              <button
+                type="button"
                 key={bs.asset_id}
                 onClick={() => onOpenAsset(bs.asset_id)}
-                className="flex cursor-pointer items-center justify-between rounded-md border border-rose-800/50 bg-zinc-900/80 p-3 text-xs hover:border-emerald-600"
+                className="flex min-h-11 cursor-pointer items-center justify-between rounded-md border border-rose-800/50 bg-zinc-900/80 p-3 text-left text-xs hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 <div>
                   <div className="font-semibold text-zinc-100">{bs.name}</div>
@@ -157,7 +158,7 @@ export function ScanCentreView({
                   </div>
                 </div>
                 <Badge variant="critical">UNSCANNED</Badge>
-              </div>
+              </button>
             ))}
           </div>
         </Card>
@@ -177,7 +178,7 @@ export function ScanCentreView({
                   <span>
                     [{err.connector_key.toUpperCase()}] {err.error_reason}
                   </span>
-                  <span className="text-zinc-500">sha256:{err.payload_sha256.slice(0, 14)}…</span>
+                  <span className="text-zinc-400">sha256:{err.payload_sha256.slice(0, 14)}…</span>
                 </div>
                 <div className="mt-1 truncate text-zinc-400">{err.raw_excerpt}</div>
               </div>

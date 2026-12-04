@@ -61,3 +61,23 @@ Tooling and local tests do not complete P8-07. Execute
 [`P8-07-STAGING-DRILL-RUNBOOK.md`](../11-operations/P8-07-STAGING-DRILL-RUNBOOK.md)
 against an isolated staging topology and retain the raw evidence before changing the
 phase status.
+
+### P8-08 accessibility and critical mobile actions
+
+`frontend/tests/accessibility.spec.ts` drives the role-scoped Command Centre and Finding
+360° drawer at 1440px and 390px. It applies axe rules tagged WCAG 2 A/AA, WCAG 2.1 AA
+and WCAG 2.2 AA, verifies the critical mobile action targets are at least 44px high,
+and retains a mobile screenshot during the run. The `accessibility-verify` CI job
+installs Chromium and runs the same suite against an isolated FastAPI seed database.
+
+Backend coverage in `backend/tests/test_p8_mobile_critical_actions.py` verifies
+acknowledgement, idempotent manual escalation, SoD approval and audit-chain integrity.
+The current local evidence is 29 passing backend tests, a successful production build,
+and 2 passing Playwright journeys with no axe violations.
+
+This is automated and visual-check evidence, not a declaration that every WCAG success
+criterion has been independently audited. The Better Design geometry capture completed
+at 390, 1440 and 1728px but included intentional full-dashboard horizontal scrollers;
+its final scoped comprehension/recheck could not run after the query quota was
+exhausted. Keep P8-08 at **Verification pending** until remote CI passes and that review
+gap is closed.

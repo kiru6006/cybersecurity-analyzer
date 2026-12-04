@@ -51,7 +51,7 @@ class SlaEscalation(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: f"esc-{uuid.uuid4().hex[:8]}")
     tenant_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     finding_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
-    level: Mapped[str] = mapped_column(String(32), nullable=False)  # BREACH | 80_PCT_WARNING | UNOWNED_4H
+    level: Mapped[str] = mapped_column(String(32), nullable=False)  # BREACH | 80_PCT_WARNING | UNOWNED_4H | MANUAL
     escalated_to: Mapped[str] = mapped_column(String(160), nullable=False)
     reason: Mapped[str] = mapped_column(String(240), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
