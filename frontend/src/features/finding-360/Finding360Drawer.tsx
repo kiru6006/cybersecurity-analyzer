@@ -57,6 +57,9 @@ export function Finding360Drawer({
               <Badge variant={finding.sla_hours_remaining < 0 ? "critical" : "default"}>
                 SLA: {finding.sla_hours_remaining}h
               </Badge>
+              {finding.occurrence_count && finding.occurrence_count > 1 && (
+                <Badge variant="outline">Hits: {finding.occurrence_count}x (Deduped)</Badge>
+              )}
             </div>
             <h2 id="finding-360-title" className="mt-2 text-lg font-semibold text-zinc-100">
               {finding.title}

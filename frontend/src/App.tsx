@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Filter, Layers, Network, RotateCcw, Server, Shield } from "lucide-react";
+import { AlertTriangle, Filter, Layers, Network, Radar, RotateCcw, Server, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,6 +7,7 @@ import { Asset360Drawer } from "@/features/asset-360/Asset360Drawer";
 import { AuditLedgerPanel } from "@/features/audit/AuditLedgerPanel";
 import { Finding360Drawer } from "@/features/finding-360/Finding360Drawer";
 import { KnowledgeGraphView } from "@/features/graph/KnowledgeGraphView";
+import { ScanCentreView } from "@/features/scan-centre/ScanCentreView";
 import {
   api,
   type Asset360Record,
@@ -17,6 +18,7 @@ import {
   type GraphOverviewPayload,
   type MetricsSummary,
   type Persona,
+  type ScanCentrePayload,
   type TaxonomyCatalog,
 } from "@/lib/api";
 import { formatSlug } from "@/lib/utils";
@@ -50,11 +52,13 @@ export function App() {
   const [activePersona, setActivePersona] = useState<Persona | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"findings" | "assets" | "graph">("findings");
+  const [activeTab, setActiveTab] = useState<"findings" | "assets" | "graph" | "scans">("findings");
   const [filters, setFilters] = useState<PivotFilters>(readFiltersFromUrl);
   const [findings, setFindings] = useState<FindingRecord[]>([]);
   const [assets, setAssets] = useState<AssetSummaryRecord[]>([]);
   const [graphOverview, setGraphOverview] = useState<GraphOverviewPayload | null>(null);
+  const [scanCentre, setScanCentre] = useState<ScanCentrePayload | null>(null);
+  const [ingestStatus, setIngestStatus] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<MetricsSummary | null>(null);
   const [auditEvents, setAuditEvents] = useState<AuditEventRecord[]>([]);
   const [auditVerify, setAuditVerify] = useState<AuditVerifyResult | null>(null);
@@ -85,6 +89,7 @@ export function App() {
     setSelectedFinding(null);
     setSelectedAsset(null);
     setAuditVerify(null);
+    setIngestStatus(null);
     const auth = await api.exchangeToken(userId);
     setToken(auth.access_token);
     setActivePersona(auth.user);
@@ -116,17 +121,20 @@ export function App() {
   const refreshWorkspace = useCallback(async () => {
     if (!token) return;
     const auditPromise = api.listAuditEvents(token).catch(() => []);
+    const scanPromise = api.getScanCentre(token).catch(() => null);
     try {
-      const [fList, aList, gOver, mSum, aEvents] = await Promise.all([
+      const [fList, aList, gOver, sCentre, mSum, aEvents] = await Promise.all([
         api.listFindings(token, queryParams),
         api.listAssets(token, filters.unowned_only),
         api.getGraphOverview(token),
+        scanPromise,
         api.getMetrics(token),
         auditPromise,
       ]);
       setFindings(fList);
       setAssets(aList);
       setGraphOverview(gOver);
+      setScanCentre(sCentre);
       setMetrics(mSum);
       setAuditEvents(aEvents);
       setAccessDeniedReason(null);
@@ -134,11 +142,12 @@ export function App() {
       setFindings([]);
       setAssets([]);
       setGraphOverview(null);
+      setScanCentre(await scanPromise);
       setMetrics(null);
       setAuditEvents(await auditPromise);
       setAccessDeniedReason(err instanceof Error ? err.message : "Access denied");
     }
-  }, [token, queryParams]);
+  }, [token, queryParams, filters.unowned_only]);
 
   useEffect(() => {
     void refreshWorkspace();
@@ -204,6 +213,45 @@ export function App() {
     if (!token) return;
     const res = await api.verifyAuditChain(token);
     setAuditVerify(res);
+  };
+
+  const handleSimulateIngest = async (kind: "trivy_blindspot" | "wazuh_alert" | "prowler_dlq") => {
+    if (!token) return;
+    let res;
+    if (kind === "trivy_blindspot") {
+      res = await api.ingestScan(token, "trivy", {
+        asset_id: "ast-upi-recon-worker",
+        VulnerabilityID: "CVE-2026-41990",
+        PkgName: "openssl",
+        InstalledVersion: "3.1.2",
+        FixedVersion: "3.1.7",
+        Severity: "CRITICAL",
+        Target: "upi-recon-worker:latest",
+        Title: "OpenSSL buffer over-read in X.509 parser on UPI reconcile node",
+      });
+    } else if (kind === "wazuh_alert") {
+      res = await api.ingestScan(token, "wazuh", {
+        asset_id: "ast-edge-vpn-gw01",
+        agent: { name: "mum-dmz-vpn-gw-01" },
+        rule: {
+          id: "100991",
+          level: 13,
+          description: "Suspicious reverse shell spawned from perimeter VPN daemon",
+          mitre: { id: ["T1059.004", "T1190"] },
+        },
+      });
+    } else {
+      res = await api.ingestScan(token, "prowler", { malformed: true });
+    }
+
+    if (res.status === "dlq") {
+      setIngestStatus(`DLQ isolated malformed payload (${res.dlq_id}): ${res.reason}`);
+    } else {
+      setIngestStatus(
+        `Ingest ${res.status?.toUpperCase()}: finding ${res.finding_id} (occurrences: ${res.occurrence_count}x)`,
+      );
+    }
+    await refreshWorkspace();
   };
 
   const resetFilters = () =>
@@ -309,6 +357,13 @@ export function App() {
               onClick={() => setActiveTab("graph")}
             >
               <Network className="h-3.5 w-3.5" /> Knowledge Graph & Weak Links
+            </Button>
+            <Button
+              variant={activeTab === "scans" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setActiveTab("scans")}
+            >
+              <Radar className="h-3.5 w-3.5" /> Scan Intelligence Centre
             </Button>
           </nav>
         )}
@@ -439,7 +494,30 @@ export function App() {
                 </p>
               </div>
             </div>
+            {scanCentre && (
+              <div className="mt-4">
+                <ScanCentreView
+                  centre={scanCentre}
+                  canIngest={false}
+                  ingestStatus={null}
+                  onSimulateIngest={() => undefined}
+                  onOpenAsset={() => undefined}
+                />
+              </div>
+            )}
           </Card>
+        ) : activeTab === "scans" ? (
+          <ScanCentreView
+            centre={scanCentre}
+            canIngest={
+              activePersona?.role === "soc_analyst" ||
+              activePersona?.role === "appsec_engineer" ||
+              activePersona?.role === "cloud_devsecops"
+            }
+            ingestStatus={ingestStatus}
+            onSimulateIngest={(k) => void handleSimulateIngest(k)}
+            onOpenAsset={(assetId) => void openAsset360(assetId)}
+          />
         ) : activeTab === "graph" ? (
           <KnowledgeGraphView
             overview={graphOverview}

@@ -58,6 +58,8 @@ def _serialize_finding(f: Finding, asset: Asset | None = None, approvals: list[A
         "evidence_citations": json.loads(f.evidence_citations_json),
         "compliance_controls": json.loads(f.compliance_controls_json),
         "verified_rescan": f.verified_rescan,
+        "fingerprint": f.fingerprint,
+        "occurrence_count": f.occurrence_count,
     }
     if asset is not None:
         payload["asset"] = {

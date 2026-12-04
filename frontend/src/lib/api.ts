@@ -64,6 +64,8 @@ export interface FindingRecord {
   evidence_citations: EvidenceCitation[];
   compliance_controls: string[];
   verified_rescan: boolean;
+  fingerprint?: string | null;
+  occurrence_count?: number;
   asset?: {
     id: string;
     name: string;
@@ -193,6 +195,53 @@ export interface GraphOverviewPayload {
   weak_links: WeakLinkRecord[];
 }
 
+export interface ConnectorSummary {
+  id: string;
+  connector_key: string;
+  display_name: string;
+  mode: string;
+  scan_category: string;
+  ocsf_class_uid: number;
+  status: string;
+  ingested_total: number;
+  deduped_total: number;
+  error_total: number;
+  last_sync_iso: string | null;
+}
+
+export interface ScanCentrePayload {
+  tenant_id: string;
+  total_eligible_assets: number;
+  scanned_assets_count: number;
+  unscanned_blind_spots_count: number;
+  scan_coverage_pct: number;
+  connectors: ConnectorSummary[];
+  blind_spot_assets: Array<{
+    asset_id: string;
+    name: string;
+    business_service: string;
+    environment: string;
+    owner_team_id: string | null;
+  }>;
+  dlq_errors: Array<{
+    id: string;
+    connector_key: string;
+    error_reason: string;
+    payload_sha256: string;
+    raw_excerpt: string;
+    created_iso: string;
+  }>;
+}
+
+export interface IngestResult {
+  status: string;
+  finding_id?: string;
+  fingerprint?: string;
+  occurrence_count?: number;
+  dlq_id?: string;
+  reason?: string;
+}
+
 const API_BASE = "/api/v1";
 
 async function apiRequest<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
@@ -243,4 +292,16 @@ export const api = {
   getFindingGraph: (token: string, findingId: string, maxHops = 3) =>
     apiRequest<SubgraphPayload>(`/findings/${findingId}/graph?max_hops=${maxHops}`, token),
   getGraphOverview: (token: string) => apiRequest<GraphOverviewPayload>("/graph/overview", token),
+  getScanCentre: (token: string) => apiRequest<ScanCentrePayload>("/connectors/centre", token),
+  ingestScan: async (token: string, connectorKey: string, payload: Record<string, unknown>): Promise<IngestResult> => {
+    const res = await fetch(`${API_BASE}/ingest/${connectorKey}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    return (await res.json()) as IngestResult;
+  },
 };

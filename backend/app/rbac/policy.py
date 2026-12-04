@@ -40,14 +40,14 @@ ROLE_DOMAIN_SCOPE: dict[str, set[str] | None] = {
 }
 
 ROLE_ACTIONS: dict[str, set[str]] = {
-    RoleSlug.CISO: {"findings:read", "approval:decide", "exception:approve", "audit:read", "metrics:read"},
-    RoleSlug.SOC_ANALYST: {"findings:read", "findings:triage", "findings:verify", "audit:read", "metrics:read"},
-    RoleSlug.APPSEC_ENGINEER: {"findings:read", "findings:triage", "findings:verify", "audit:read", "metrics:read"},
-    RoleSlug.CLOUD_DEVSECOPS: {"findings:read", "findings:triage", "findings:verify", "audit:read", "metrics:read"},
-    RoleSlug.IAM_ADMIN: {"findings:read", "findings:triage", "findings:verify", "audit:read", "metrics:read"},
-    RoleSlug.GRC_DPO: {"findings:read", "exception:approve", "audit:read", "metrics:read"},
+    RoleSlug.CISO: {"findings:read", "approval:decide", "exception:approve", "audit:read", "metrics:read", "connectors:read"},
+    RoleSlug.SOC_ANALYST: {"findings:read", "findings:triage", "findings:verify", "audit:read", "metrics:read", "connectors:read", "connectors:ingest"},
+    RoleSlug.APPSEC_ENGINEER: {"findings:read", "findings:triage", "findings:verify", "audit:read", "metrics:read", "connectors:read", "connectors:ingest"},
+    RoleSlug.CLOUD_DEVSECOPS: {"findings:read", "findings:triage", "findings:verify", "audit:read", "metrics:read", "connectors:read", "connectors:ingest"},
+    RoleSlug.IAM_ADMIN: {"findings:read", "findings:triage", "findings:verify", "audit:read", "metrics:read", "connectors:read"},
+    RoleSlug.GRC_DPO: {"findings:read", "exception:approve", "audit:read", "metrics:read", "connectors:read"},
     RoleSlug.BUSINESS_OWNER: {"findings:read", "approval:decide", "audit:read", "metrics:read"},
-    RoleSlug.PLATFORM_ADMIN: {"tenant:admin", "audit:read"},
+    RoleSlug.PLATFORM_ADMIN: {"tenant:admin", "audit:read", "connectors:read"},
 }
 
 

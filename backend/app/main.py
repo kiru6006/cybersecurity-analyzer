@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.audit.router import build_audit_router
 from app.auth.security import build_auth_router
+from app.connectors.router import build_connectors_router
 from app.core.config import settings
 from app.core.db import Base, SessionLocal, engine
 from app.core.taxonomy import (
@@ -60,6 +61,7 @@ def create_app() -> FastAPI:
     app.include_router(build_auth_router(), prefix=settings.api_prefix)
     app.include_router(build_findings_router(), prefix=settings.api_prefix)
     app.include_router(build_graph_and_assets_router(), prefix=settings.api_prefix)
+    app.include_router(build_connectors_router(), prefix=settings.api_prefix)
     app.include_router(build_audit_router(), prefix=settings.api_prefix)
     return app
 

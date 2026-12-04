@@ -74,4 +74,5 @@ Scope/out-of-scope · requirements with IDs · acceptance criteria · open quest
 - **P-0 Specs:** Completed — `OPEN-DECISIONS.md` locked, ADR-001..007 authored, DOC-01..17 promoted to `DRAFT`.
 - **P-1 Foundation:** Completed — FastAPI modular monolith (`tenancy`, `auth`, `rbac`, `audit`, `findings`) + React 19 Command Centre shell + CI + Compose.
 - **P-2 Graph & 360°:** Completed — `GraphRepository` (`graph_nodes`/`graph_edges`), `002_p2_graph_rls.sql`, `Asset 360°` API/drawer, multi-hop blast-radius subgraph, Weak-Link choke-point ROI engine, and interactive SVG Knowledge Graph Explorer (`Finding 360° ↔ Asset 360°` ≤2 clicks).
-- **Next (`P-3` Connectors):** Wazuh webhook, Trivy SCA/container JSON, Prowler OCSF ingestion, normaliser, and fingerprint deduplication.
+- **P-3 Connectors:** Completed — Wazuh (`2004`), Trivy (`2002`), and Prowler (`2003`) OCSF normalisers, SHA-256 fingerprint deduplication, closed-to-reopened regression handling, HMAC webhook + 300 s replay guard, DLQ capture, `003_p3_connectors_rls.sql`, and React 19 Scan Intelligence Centre (coverage % + blind-spot detector).
+- **Next (`P-4` Risk & TI):** Contextual 7-factor Risk Engine (`DOC-10`) with KEV/EPSS/ATT&CK threat-actor enrichment, mandatory floor overrides, explainable factor breakdown API/UI, and Threat Intelligence workspace.

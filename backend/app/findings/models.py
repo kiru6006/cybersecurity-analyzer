@@ -61,6 +61,9 @@ class Finding(Base):
     evidence_citations_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     compliance_controls_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     verified_rescan: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    fingerprint: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    occurrence_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
