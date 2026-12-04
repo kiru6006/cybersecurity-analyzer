@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Bot, Crosshair, Filter, GitPullRequest, Layers, Network, Radar, RotateCcw, Server, Shield } from "lucide-react";
+import { AlertTriangle, Bot, Crosshair, Filter, GitPullRequest, Layers, Network, Radar, RotateCcw, Scale, Server, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,6 +7,7 @@ import { AiGovernanceView } from "@/features/ai-governance/AiGovernanceView";
 import { Asset360Drawer } from "@/features/asset-360/Asset360Drawer";
 import { AuditLedgerPanel } from "@/features/audit/AuditLedgerPanel";
 import { Finding360Drawer } from "@/features/finding-360/Finding360Drawer";
+import { GovernanceView } from "@/features/governance/GovernanceView";
 import { KnowledgeGraphView } from "@/features/graph/KnowledgeGraphView";
 import { RemediationView } from "@/features/remediation/RemediationView";
 import { ScanCentreView } from "@/features/scan-centre/ScanCentreView";
@@ -19,7 +20,9 @@ import {
   type AssetSummaryRecord,
   type AuditEventRecord,
   type AuditVerifyResult,
+  type CustodyManifestPayload,
   type FindingRecord,
+  type GovernanceOverviewPayload,
   type GraphOverviewPayload,
   type MasterTaxonomyPayload,
   type MetricsSummary,
@@ -62,7 +65,7 @@ export function App() {
   const [token, setToken] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    "findings" | "assets" | "graph" | "scans" | "ti" | "remediation" | "ai"
+    "findings" | "assets" | "graph" | "scans" | "ti" | "remediation" | "ai" | "grc"
   >("findings");
   const [filters, setFilters] = useState<PivotFilters>(readFiltersFromUrl);
   const [findings, setFindings] = useState<FindingRecord[]>([]);
@@ -72,9 +75,12 @@ export function App() {
   const [threatIntel, setThreatIntel] = useState<ThreatIntelOverviewPayload | null>(null);
   const [remediation, setRemediation] = useState<RemediationOverviewPayload | null>(null);
   const [aiGovernance, setAiGovernance] = useState<AiGovernancePayload | null>(null);
+  const [grcOverview, setGrcOverview] = useState<GovernanceOverviewPayload | null>(null);
+  const [custodyPack, setCustodyPack] = useState<CustodyManifestPayload | null>(null);
   const [findingAiRuns, setFindingAiRuns] = useState<AgentRunRecord[]>([]);
   const [workflowMsg, setWorkflowMsg] = useState<string | null>(null);
   const [aiBanner, setAiBanner] = useState<string | null>(null);
+  const [grcMessage, setGrcMessage] = useState<string | null>(null);
   const [ingestStatus, setIngestStatus] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<MetricsSummary | null>(null);
   const [auditEvents, setAuditEvents] = useState<AuditEventRecord[]>([]);
@@ -109,6 +115,8 @@ export function App() {
     setIngestStatus(null);
     setWorkflowMsg(null);
     setAiBanner(null);
+    setGrcMessage(null);
+    setCustodyPack(null);
     const auth = await api.exchangeToken(userId);
     setToken(auth.access_token);
     setActivePersona(auth.user);
@@ -144,7 +152,7 @@ export function App() {
     const scanPromise = api.getScanCentre(token).catch(() => null);
     const aiGovPromise = api.getAiGovernance(token).catch(() => null);
     try {
-      const [fList, aList, gOver, sCentre, tiOver, remOver, aiGov, mSum, aEvents] = await Promise.all([
+      const [fList, aList, gOver, sCentre, tiOver, remOver, aiGov, grcOver, mSum, aEvents] = await Promise.all([
         api.listFindings(token, queryParams),
         api.listAssets(token, filters.unowned_only),
         api.getGraphOverview(token),
@@ -152,6 +160,7 @@ export function App() {
         api.getThreatIntelOverview(token),
         api.getRemediationOverview(token),
         aiGovPromise,
+        api.getGovernanceOverview(token),
         api.getMetrics(token),
         auditPromise,
       ]);
@@ -162,6 +171,7 @@ export function App() {
       setThreatIntel(tiOver);
       setRemediation(remOver);
       setAiGovernance(aiGov);
+      setGrcOverview(grcOver);
       setMetrics(mSum);
       setAuditEvents(aEvents);
       setAccessDeniedReason(null);
@@ -171,6 +181,7 @@ export function App() {
       setGraphOverview(null);
       setThreatIntel(null);
       setRemediation(null);
+      setGrcOverview(null);
       setScanCentre(await scanPromise);
       setAiGovernance(await aiGovPromise);
       setMetrics(null);
@@ -378,6 +389,50 @@ export function App() {
     }
   };
 
+  const handleDecideException = async (excId: string, decision: "APPROVED" | "REJECTED") => {
+    if (!token) return;
+    try {
+      await api.decideException(token, excId, decision);
+      setGrcMessage(`Risk exception ${decision.toLowerCase()} under BR-04 Separation of Duties.`);
+      await refreshWorkspace();
+    } catch (err) {
+      setGrcMessage(err instanceof Error ? err.message : "Exception decision denied");
+      await refreshWorkspace();
+    }
+  };
+
+  const handleExpirySweep = async () => {
+    if (!token) return;
+    const res = await api.runExceptionExpirySweep(token);
+    setGrcMessage(
+      `Expiry sweep expired ${res.expired_exceptions.length} exception(s) and reopened ${res.reopened_findings.length} finding(s).`,
+    );
+    await refreshWorkspace();
+  };
+
+  const handleNotifyRegulator = async (clockId: string) => {
+    if (!token) return;
+    try {
+      const res = await api.notifyRegulatorClock(token, clockId);
+      setGrcMessage(`Statutory breach filing recorded (${res.status}).`);
+      await refreshWorkspace();
+    } catch (err) {
+      setGrcMessage(err instanceof Error ? err.message : "Regulator filing sign-off denied");
+    }
+  };
+
+  const handleExportPack = async (framework: string) => {
+    if (!token) return;
+    try {
+      const pack = await api.exportEvidencePack(token, framework);
+      setCustodyPack(pack);
+      setGrcMessage(`Exported signed Chain-of-Custody bundle ${pack.manifest_id} (${pack.evidence_count} hashes).`);
+      await refreshWorkspace();
+    } catch (err) {
+      setGrcMessage(err instanceof Error ? err.message : "Custody export denied");
+    }
+  };
+
   const resetFilters = () =>
     setFilters({
       domain: "",
@@ -509,6 +564,13 @@ export function App() {
               onClick={() => setActiveTab("ai")}
             >
               <Bot className="h-3.5 w-3.5" /> AI Copilot & Governance
+            </Button>
+            <Button
+              variant={activeTab === "grc" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setActiveTab("grc")}
+            >
+              <Scale className="h-3.5 w-3.5" /> GRC, DPDP & Custody
             </Button>
           </nav>
         )}
@@ -651,6 +713,17 @@ export function App() {
               </div>
             )}
           </Card>
+        ) : activeTab === "grc" ? (
+          <GovernanceView
+            governance={grcOverview}
+            custodyPack={custodyPack}
+            grcMessage={grcMessage}
+            onDecideException={(id, dec) => void handleDecideException(id, dec)}
+            onRunExpirySweep={() => void handleExpirySweep()}
+            onNotifyRegulator={(id) => void handleNotifyRegulator(id)}
+            onExportPack={(fw) => void handleExportPack(fw)}
+            onOpenFinding={(id) => void openFinding360(id)}
+          />
         ) : activeTab === "ai" ? (
           <AiGovernanceView
             governance={aiGovernance}

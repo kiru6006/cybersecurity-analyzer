@@ -437,6 +437,68 @@ export interface AiGovernancePayload {
   }>;
 }
 
+export interface GovernanceOverviewPayload {
+  tenant_id: string;
+  frameworks: Array<{
+    framework: string;
+    total_controls: number;
+    compliant_controls: number;
+    drifting_controls: number;
+    posture_pct: number;
+  }>;
+  controls: Array<{
+    control_code: string;
+    framework: string;
+    title: string;
+    domain_category: string;
+    status: "COMPLIANT" | "DRIFTING";
+    open_finding_ids: string[];
+  }>;
+  exceptions: Array<{
+    id: string;
+    finding_id: string;
+    requester_id: string;
+    approver_id: string | null;
+    justification: string;
+    compensating_controls: string[];
+    duration_days: number;
+    expires_iso: string;
+    status: string;
+  }>;
+  breach_clocks: Array<{
+    id: string;
+    finding_id: string;
+    obligation_code: string;
+    authority_name: string;
+    window_hours: number;
+    hours_remaining: number;
+    dsr_impacted_subjects: number;
+    status: string;
+  }>;
+}
+
+export interface CustodyManifestPayload {
+  manifest_id: string;
+  tenant_id: string;
+  framework_filter: string;
+  generated_iso: string;
+  generated_by: string;
+  audit_chain_valid: boolean;
+  audit_checked_blocks: number;
+  audit_head_hash: string;
+  evidence_count: number;
+  manifest_sha256: string;
+  hmac_signature: string;
+  evidence_records: Array<{
+    finding_id: string;
+    lifecycle_stage: string;
+    verified_rescan: boolean;
+    evidence_id: string;
+    source: string;
+    sha256: string;
+  }>;
+}
+
 const API_BASE = "/api/v1";
 
 async function apiRequest<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
@@ -562,4 +624,26 @@ export const api = {
       }),
     }),
   getAiGovernance: (token: string) => apiRequest<AiGovernancePayload>("/ai/governance", token),
+  getGovernanceOverview: (token: string) =>
+    apiRequest<GovernanceOverviewPayload>("/governance/overview", token),
+  decideException: (token: string, exceptionId: string, decision: "APPROVED" | "REJECTED") =>
+    apiRequest<{ id: string; status: string }>(`/governance/exceptions/${exceptionId}/decide`, token, {
+      method: "POST",
+      body: JSON.stringify({ decision }),
+    }),
+  runExceptionExpirySweep: (token: string) =>
+    apiRequest<{ expired_exceptions: string[]; reopened_findings: string[] }>(
+      "/governance/exceptions/expiry-sweep",
+      token,
+      { method: "POST" },
+    ),
+  notifyRegulatorClock: (token: string, clockId: string) =>
+    apiRequest<{ id: string; status: string }>(`/governance/breach-clocks/${clockId}/notify`, token, {
+      method: "POST",
+    }),
+  exportEvidencePack: (token: string, framework = "ALL") =>
+    apiRequest<CustodyManifestPayload>("/governance/evidence-pack", token, {
+      method: "POST",
+      body: JSON.stringify({ framework }),
+    }),
 };

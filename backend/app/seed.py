@@ -17,6 +17,7 @@ from app.core.taxonomy import (
 )
 from app.connectors.seed_connectors import seed_connectors_and_blindspots
 from app.findings.models import ApprovalRequest, Asset, Finding
+from app.governance.seed_governance import seed_governance_and_compliance
 from app.graph.seed_topology import seed_graph_topology
 from app.remediation.seed_remediation import seed_remediation_workflows
 from app.tenancy.models import BusinessUnit, Team, Tenant, User
@@ -455,6 +456,7 @@ def seed_demo_data(db: Session) -> None:
     seed_threat_intelligence(db)
     seed_remediation_workflows(db)
     seed_ai_governance(db)
+    seed_governance_and_compliance(db)
 
     append_audit_event(
         db,
