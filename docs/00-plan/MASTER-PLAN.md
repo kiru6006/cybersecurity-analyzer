@@ -1,0 +1,74 @@
+# Master Plan & Approach — CyberSentinel AI
+
+Status: PLAN · Owner: Principal Architect · Baseline: `4.md` + `3.md` (category-first) + gap closure from `2.md`
+
+## 1. Analysis summary of source docs
+- **Agreement across all sources:** entity-centric *ownership–evidence graph first, AI second*; closed loop to *verified* closure; specialist agents with human approval gates; integrate scanners, never rebuild; OCSF normalisation; contextual risk (KEV/EPSS/business criticality > CVSS).
+- **Conflicts found (need decision → OPEN-DECISIONS.md):**
+  1. Frontend: `cyber-spec`/`1.md`/`4.md` say Angular; `cyber-brd` section 5 says React; org standard is **React 19 + TS + Tailwind + shadcn/ui**.
+  2. Event store: OpenSearch (spec) vs Postgres-only for PoC.
+  3. Graph: Neo4j day 1 (brd) vs "when required" (spec).
+  4. Streaming bus: Kafka/Redpanda vs NATS vs none in PoC.
+- **Duplicates:** `3.md` ≡ `categories.md` (byte-identical) — keep one as source.
+- **Gaps (2.md):** multi-tenancy, DPDP/residency, NFR numbers, HA/DR, streaming guarantees, chain of custody, AI self-governance, playbook lifecycle, FP feedback loop, mobile on-call → tracked in `GAP-CLOSURE.md`.
+
+## 2. Guiding principles (non-negotiable)
+1. Graph before AI. Ownership comes from graph edges (CMDB, CODEOWNERS, IdP groups, cloud tags) — never from LLM guess.
+2. Every AI claim cites graph path + raw evidence ID. No citation → not displayed as fact.
+3. No destructive action without human approval + rollback plan.
+4. No closure without independent verification (rescan / control test).
+5. Category-native: every record carries all 9 category axes (DOC-03).
+6. Logs/tool output = untrusted input (prompt-injection defence). PII redacted before any external LLM call.
+7. Modular monolith first; extract services only on proven need.
+8. Measure outcomes (MTTR, verified closure, ownership coverage), not alert counts.
+
+## 3. Approach — phases & exit gates
+| Phase | Weeks | Scope | Exit gate |
+|---|---|---|---|
+| **P-0 Specs** | 0–2 | Approve DOC-01…17 to `DRAFT`, close OPEN-DECISIONS | Signed decisions, role matrix, NFR numbers |
+| **P-1 Foundation** | 1–2 | Repo, CI, auth (Keycloak/OIDC), tenant + org model, RBAC/OPA skeleton, audit log | Login, tenant isolation test green |
+| **P-2 Graph & 360°** | 3–4 | Asset/identity/ownership graph, Finding 360°, Asset 360° APIs + UI | Any finding → owner path in ≤2 clicks |
+| **P-3 Connectors** | 5–6 | Wazuh, Trivy, Prowler (+ file import), OCSF normaliser, dedup | 3 sources live, normalised, deduped |
+| **P-4 Risk & TI** | 7–8 | KEV/EPSS/ATT&CK enrichment, correlation, explainable risk score | Top-10 exposures with owner + rationale |
+| **P-5 Workflow** | 9–10 | RACI engine, remediation plans, SLA, escalation, notifications | Alert→ticket→SLA escalation demo |
+| **P-6 AI agents** | 11–12 | Triage, Root-Cause, Remediation agents (LangGraph, cited) | Eval accuracy ≥ target vs labelled set |
+| **P-7 Verify & GRC** | 13–14 | Verification engine, control mapping, exceptions, evidence packs | Closed loop with verified closure |
+| **P-8 Harden & Pilot** | 15–16 | Pen test, AI red-team, load test, demo dataset pilot | Security sign-off, KPIs baselined |
+
+Priority (80/20): **P0** 360° views, connectors, risk, ownership+remediation, verification · **P1** AI investigation, knowledge graph UI, compliance · **P2** hunting, simulation, FinOps, air-gap, autonomous remediation.
+
+## 4. Workstreams & role ownership
+| Workstream | Lead role | Docs |
+|---|---|---|
+| Product & requirements | Sr Business Analyst | DOC-01, DOC-02 |
+| Cyber domain & taxonomy | Sr Cybersecurity Expert | DOC-03, DOC-04, DOC-10 |
+| Architecture & APIs | Sr Enterprise / Principal Architect | DOC-05, DOC-07, ADRs |
+| Data | Sr Data Architect | DOC-06 |
+| Backend & AI | Sr Python Engineer | DOC-08, DOC-09, DOC-11 |
+| UX & frontend | Sr UX Designer, Sr Frontend | DOC-12, FRONTEND-ARCHITECTURE |
+| Platform security & GRC | Sr Security Engineer | DOC-13, DOC-14, THREAT-MODEL |
+| Quality & demo | QA + all | DOC-15, DOC-16 |
+| Ops | Architect + SRE | DOC-17 |
+
+## 5. Target repo layout (after confirmation)
+```
+cybersecurity-analyzer/
+├── docs/                    specs (this folder)
+├── backend/                 Python 3.12, FastAPI, modular monolith
+│   └── app/{core,tenancy,auth,assets,findings,graph,connectors,normalize,
+│            enrich,risk,ownership,workflow,remediation,verification,
+│            governance,evidence,ai_agents,audit,api}
+├── frontend/                React 19 + TS + Vite + Tailwind + shadcn/ui (pending D-01)
+│   └── src/{app,features/{command-center,finding-360,asset-360,graph,
+│            exposures,remediation,threat-intel,governance,admin},components,lib}
+├── connectors/              scanner adapters + fixtures
+├── demo-data/               synthetic banking enterprise generator
+├── deploy/                  docker-compose, helm, terraform
+└── .github/workflows/       CI (lint, test, SAST, SCA, secrets, SBOM)
+```
+
+## 6. Definition of done (per doc → DRAFT)
+Scope/out-of-scope · requirements with IDs · acceptance criteria · open questions · traceability to `4.md` sections.
+
+## 7. Next step
+Review `OPEN-DECISIONS.md`. On confirmation: promote docs PLAN → DRAFT, then scaffold P-1.
