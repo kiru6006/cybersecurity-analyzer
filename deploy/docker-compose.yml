@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: cybersentinel
+      POSTGRES_PASSWORD: cybersentinel_dev_password
+      POSTGRES_DB: cybersentinel
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cybersentinel -d cybersentinel"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: ../backend
+    environment:
+      CS_DATABASE_URL: postgresql+psycopg://cybersentinel:cybersentinel_dev_password@postgres:5432/cybersentinel
+      CS_RESIDENCY_REGION: ap-south-1
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  frontend:
+    build: ../frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - api

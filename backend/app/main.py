@@ -1,0 +1,65 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.audit.router import build_audit_router
+from app.auth.security import build_auth_router
+from app.core.config import settings
+from app.core.db import Base, SessionLocal, engine
+from app.core.taxonomy import (
+    BusinessImpact,
+    IssueType,
+    LifecycleStage,
+    RoleSlug,
+    ScanCategory,
+    SecurityDomain,
+    Surface,
+    ThreatOrigin,
+)
+from app.findings.router import build_findings_router
+from app.seed import seed_demo_data
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        seed_demo_data(db)
+    yield
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.get("/healthz", tags=["ops"])
+    def healthz() -> dict:
+        return {"status": "ok", "residency_region": settings.residency_region}
+
+    @app.get(f"{settings.api_prefix}/taxonomy", tags=["taxonomy"])
+    def get_taxonomy_catalog() -> dict:
+        return {
+            "domains": [e.value for e in SecurityDomain],
+            "surfaces": [e.value for e in Surface],
+            "origins": [e.value for e in ThreatOrigin],
+            "issue_types": [e.value for e in IssueType],
+            "impacts": [e.value for e in BusinessImpact],
+            "scan_categories": [e.value for e in ScanCategory],
+            "stages": [e.value for e in LifecycleStage],
+            "roles": [e.value for e in RoleSlug],
+        }
+
+    app.include_router(build_auth_router(), prefix=settings.api_prefix)
+    app.include_router(build_findings_router(), prefix=settings.api_prefix)
+    app.include_router(build_audit_router(), prefix=settings.api_prefix)
+    return app
+
+
+app = create_app()

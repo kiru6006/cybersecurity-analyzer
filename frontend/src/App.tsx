@@ -1,0 +1,491 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Filter, Layers, RotateCcw, Shield } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { AuditLedgerPanel } from "@/features/audit/AuditLedgerPanel";
+import { Finding360Drawer } from "@/features/finding-360/Finding360Drawer";
+import {
+  api,
+  type AuditEventRecord,
+  type AuditVerifyResult,
+  type FindingRecord,
+  type MetricsSummary,
+  type Persona,
+  type TaxonomyCatalog,
+} from "@/lib/api";
+import { formatSlug } from "@/lib/utils";
+
+interface PivotFilters {
+  domain: string;
+  surface: string;
+  origin: string;
+  issue_type: string;
+  impact: string;
+  stage: string;
+  unowned_only: boolean;
+}
+
+function readFiltersFromUrl(): PivotFilters {
+  const sp = new URLSearchParams(window.location.search);
+  return {
+    domain: sp.get("domain") ?? "",
+    surface: sp.get("surface") ?? "",
+    origin: sp.get("origin") ?? "",
+    issue_type: sp.get("issue_type") ?? "",
+    impact: sp.get("impact") ?? "",
+    stage: sp.get("stage") ?? "",
+    unowned_only: sp.get("unowned_only") === "true",
+  };
+}
+
+export function App() {
+  const [taxonomy, setTaxonomy] = useState<TaxonomyCatalog | null>(null);
+  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [activePersona, setActivePersona] = useState<Persona | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+
+  const [filters, setFilters] = useState<PivotFilters>(readFiltersFromUrl);
+  const [findings, setFindings] = useState<FindingRecord[]>([]);
+  const [metrics, setMetrics] = useState<MetricsSummary | null>(null);
+  const [auditEvents, setAuditEvents] = useState<AuditEventRecord[]>([]);
+  const [auditVerify, setAuditVerify] = useState<AuditVerifyResult | null>(null);
+
+  const [selectedFinding, setSelectedFinding] = useState<FindingRecord | null>(null);
+  const [accessDeniedReason, setAccessDeniedReason] = useState<string | null>(null);
+  const [drawerFeedback, setDrawerFeedback] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  // Sync 9-axis category pivot filters to URL (DOC-12 Principle #3)
+  useEffect(() => {
+    const sp = new URLSearchParams();
+    if (filters.domain) sp.set("domain", filters.domain);
+    if (filters.surface) sp.set("surface", filters.surface);
+    if (filters.origin) sp.set("origin", filters.origin);
+    if (filters.issue_type) sp.set("issue_type", filters.issue_type);
+    if (filters.impact) sp.set("impact", filters.impact);
+    if (filters.stage) sp.set("stage", filters.stage);
+    if (filters.unowned_only) sp.set("unowned_only", "true");
+    const nextUrl = sp.toString() ? `${window.location.pathname}?${sp.toString()}` : window.location.pathname;
+    window.history.replaceState(null, "", nextUrl);
+  }, [filters]);
+
+  const switchPersona = useCallback(async (userId: string) => {
+    setLoading(true);
+    setAccessDeniedReason(null);
+    setSelectedFinding(null);
+    setAuditVerify(null);
+    const auth = await api.exchangeToken(userId);
+    setToken(auth.access_token);
+    setActivePersona(auth.user);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    Promise.all([api.getTaxonomy(), api.getPersonas()]).then(([tax, list]) => {
+      setTaxonomy(tax);
+      setPersonas(list);
+      if (list.length > 0) {
+        void switchPersona(list[0].id);
+      }
+    });
+  }, [switchPersona]);
+
+  const queryParams = useMemo(() => {
+    const sp = new URLSearchParams();
+    if (filters.domain) sp.set("domain", filters.domain);
+    if (filters.surface) sp.set("surface", filters.surface);
+    if (filters.origin) sp.set("origin", filters.origin);
+    if (filters.issue_type) sp.set("issue_type", filters.issue_type);
+    if (filters.impact) sp.set("impact", filters.impact);
+    if (filters.stage) sp.set("stage", filters.stage);
+    if (filters.unowned_only) sp.set("unowned_only", "true");
+    return sp;
+  }, [filters]);
+
+  const refreshWorkspace = useCallback(async () => {
+    if (!token) return;
+    const auditPromise = api.listAuditEvents(token).catch(() => []);
+    try {
+      const [fList, mSum, aEvents] = await Promise.all([
+        api.listFindings(token, queryParams),
+        api.getMetrics(token),
+        auditPromise,
+      ]);
+      setFindings(fList);
+      setMetrics(mSum);
+      setAuditEvents(aEvents);
+      setAccessDeniedReason(null);
+    } catch (err) {
+      setFindings([]);
+      setMetrics(null);
+      setAuditEvents(await auditPromise);
+      setAccessDeniedReason(err instanceof Error ? err.message : "Access denied");
+    }
+  }, [token, queryParams]);
+
+  useEffect(() => {
+    void refreshWorkspace();
+  }, [refreshWorkspace]);
+
+  const openFinding360 = async (id: string) => {
+    if (!token) return;
+    setDrawerFeedback(null);
+    const full = await api.getFinding360(token, id);
+    setSelectedFinding(full);
+  };
+
+  const handleVerify = async (id: string) => {
+    if (!token) return;
+    try {
+      await api.verifyFinding(token, id);
+      const updated = await api.getFinding360(token, id);
+      setSelectedFinding(updated);
+      setDrawerFeedback("Independent scanner verification passed; SHA-256 proof recorded.");
+      await refreshWorkspace();
+    } catch (err) {
+      setDrawerFeedback(err instanceof Error ? err.message : "Verification failed");
+    }
+  };
+
+  const handleCloseFinding = async (id: string) => {
+    if (!token) return;
+    try {
+      await api.updateStage(token, id, "closed", "Closed after verified rescan");
+      const updated = await api.getFinding360(token, id);
+      setSelectedFinding(updated);
+      setDrawerFeedback("Finding closed with verified provenance.");
+      await refreshWorkspace();
+    } catch (err) {
+      setDrawerFeedback(err instanceof Error ? err.message : "Closure blocked");
+      await refreshWorkspace();
+    }
+  };
+
+  const handleApprove = async (approvalId: string, decision: "APPROVED" | "REJECTED") => {
+    if (!token || !selectedFinding) return;
+    try {
+      await api.decideApproval(token, approvalId, decision, `${decision} via Command Centre`);
+      const updated = await api.getFinding360(token, selectedFinding.id);
+      setSelectedFinding(updated);
+      setDrawerFeedback(`Remediation request ${decision.toLowerCase()}.`);
+      await refreshWorkspace();
+    } catch (err) {
+      setDrawerFeedback(err instanceof Error ? err.message : "Approval denied");
+      await refreshWorkspace();
+    }
+  };
+
+  const handleVerifyChain = async () => {
+    if (!token) return;
+    const res = await api.verifyAuditChain(token);
+    setAuditVerify(res);
+  };
+
+  const resetFilters = () =>
+    setFilters({
+      domain: "",
+      surface: "",
+      origin: "",
+      issue_type: "",
+      impact: "",
+      stage: "",
+      unowned_only: false,
+    });
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      <header className="border-b border-zinc-800 bg-zinc-950/90 px-6 py-3.5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-700/60 bg-emerald-950/60">
+              <Shield className="h-5 w-5 text-emerald-400" />
+            </div>
+            <div>
+              <h1 className="text-base font-semibold tracking-tight">CyberSentinel AI</h1>
+              <p className="text-xs text-zinc-400">
+                Responsibility & Evidence Graph · Signal → Root Cause → Owner → Fix → Verify
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {activePersona && (
+              <div className="flex items-center gap-2 text-xs">
+                <Badge variant="verified">Tenant: {activePersona.tenant_name}</Badge>
+                <Badge variant="outline">Region: ap-south-1 (DPDP)</Badge>
+              </div>
+            )}
+            <label className="flex items-center gap-2 text-xs text-zinc-400">
+              <span>Role Workspace:</span>
+              <select
+                aria-label="Switch active role persona and tenant"
+                value={activePersona?.id ?? ""}
+                onChange={(e) => void switchPersona(e.target.value)}
+                className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100"
+              >
+                {personas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    [{p.tenant_name}] {p.full_name} — {formatSlug(p.role)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-6 py-6">
+        {/* Executive & Operational Outcome Strip */}
+        {metrics && (
+          <section aria-label="Operational KPIs" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <Card>
+              <p className="text-xs text-zinc-400">Scoped Findings</p>
+              <p className="mt-1 text-2xl font-bold">{metrics.total_findings}</p>
+            </Card>
+            <Card>
+              <p className="text-xs text-zinc-400">Critical Exposures</p>
+              <p className="mt-1 text-2xl font-bold text-rose-400">{metrics.critical_count}</p>
+            </Card>
+            <Card>
+              <p className="text-xs text-zinc-400">Ownership Coverage</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-400">{metrics.ownership_coverage_pct}%</p>
+            </Card>
+            <Card>
+              <p className="text-xs text-zinc-400">SLA Compliance</p>
+              <p className="mt-1 text-2xl font-bold text-sky-400">{metrics.sla_compliance_pct}%</p>
+            </Card>
+            <Card>
+              <p className="text-xs text-zinc-400">Verified Closure Rate</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-400">{metrics.verified_closure_pct}%</p>
+            </Card>
+          </section>
+        )}
+
+        {/* Persistent URL-Synced Multi-Category Pivot Bar */}
+        {taxonomy && !accessDeniedReason && (
+          <Card className="mt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <Filter className="h-3.5 w-3.5 text-emerald-400" />
+                Multi-Category Pivot Bar (URL-Synced · 3.md)
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant={filters.unowned_only ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => setFilters((f) => ({ ...f, unowned_only: !f.unowned_only }))}
+                >
+                  Unowned Queue Only
+                </Button>
+                <Button variant="ghost" size="sm" onClick={resetFilters}>
+                  <RotateCcw className="h-3.5 w-3.5" /> Reset
+                </Button>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-6">
+              <select
+                aria-label="Filter by Security Domain"
+                value={filters.domain}
+                onChange={(e) => setFilters((f) => ({ ...f, domain: e.target.value }))}
+                className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs"
+              >
+                <option value="">All Domains (20)</option>
+                {taxonomy.domains.map((d) => (
+                  <option key={d} value={d}>
+                    {formatSlug(d)}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by Surface"
+                value={filters.surface}
+                onChange={(e) => setFilters((f) => ({ ...f, surface: e.target.value }))}
+                className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs"
+              >
+                <option value="">All Surfaces (15)</option>
+                {taxonomy.surfaces.map((s) => (
+                  <option key={s} value={s}>
+                    {formatSlug(s)}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by Threat Origin"
+                value={filters.origin}
+                onChange={(e) => setFilters((f) => ({ ...f, origin: e.target.value }))}
+                className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs"
+              >
+                <option value="">All Origins (6)</option>
+                {taxonomy.origins.map((o) => (
+                  <option key={o} value={o}>
+                    {formatSlug(o)}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by Issue Type"
+                value={filters.issue_type}
+                onChange={(e) => setFilters((f) => ({ ...f, issue_type: e.target.value }))}
+                className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs"
+              >
+                <option value="">All Issue Types (10)</option>
+                {taxonomy.issue_types.map((t) => (
+                  <option key={t} value={t}>
+                    {formatSlug(t)}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by Business Impact"
+                value={filters.impact}
+                onChange={(e) => setFilters((f) => ({ ...f, impact: e.target.value }))}
+                className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs"
+              >
+                <option value="">All Impact Bands</option>
+                {taxonomy.impacts.map((i) => (
+                  <option key={i} value={i}>
+                    {formatSlug(i)}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by Lifecycle Stage"
+                value={filters.stage}
+                onChange={(e) => setFilters((f) => ({ ...f, stage: e.target.value }))}
+                className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs"
+              >
+                <option value="">All Stages</option>
+                {taxonomy.stages.map((st) => (
+                  <option key={st} value={st}>
+                    {formatSlug(st)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </Card>
+        )}
+
+        {/* Least-Privilege Deny State (e.g. Platform Admin) */}
+        {accessDeniedReason ? (
+          <Card className="mt-5 border-rose-800/70 bg-rose-950/20">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 text-rose-400" />
+              <div>
+                <h2 className="text-sm font-semibold text-rose-200">
+                  Finding Data Isolated by Role Policy (DOC-04 / ADR-005)
+                </h2>
+                <p className="mt-1 text-xs text-zinc-300">
+                  {accessDeniedReason}. Platform Administrators manage connectors and tenant configuration without
+                  default read visibility into sensitive security findings. Denial event logged to hash-chained audit
+                  ledger below.
+                </p>
+              </div>
+            </div>
+          </Card>
+        ) : (
+          <Card className="mt-5">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <Layers className="h-4 w-4 text-emerald-400" />
+                Contextual Exposure & Accountability Queue ({loading ? "…" : findings.length})
+              </h2>
+              <span className="text-xs text-zinc-400">Select any record to open Finding 360°</span>
+            </div>
+
+            {findings.length === 0 ? (
+              <div className="py-10 text-center text-xs text-zinc-400">
+                <p>No findings match the active category slice for this role workspace.</p>
+                <Button variant="secondary" size="sm" className="mt-3" onClick={resetFilters}>
+                  Clear Category Filters
+                </Button>
+              </div>
+            ) : (
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-zinc-800 text-zinc-400">
+                    <tr>
+                      <th className="py-2.5 pr-3">Risk</th>
+                      <th className="py-2.5 pr-3">Finding & Affected Asset</th>
+                      <th className="py-2.5 pr-3">Domain · Surface · Type</th>
+                      <th className="py-2.5 pr-3">ATT&CK</th>
+                      <th className="py-2.5 pr-3">Responsible Owner</th>
+                      <th className="py-2.5 pr-3">SLA</th>
+                      <th className="py-2.5">Stage</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-800/80">
+                    {findings.map((f) => (
+                      <tr
+                        key={f.id}
+                        onClick={() => void openFinding360(f.id)}
+                        className="cursor-pointer transition-colors hover:bg-zinc-800/50"
+                      >
+                        <td className="py-3 pr-3">
+                          <Badge variant={f.business_impact}>{f.risk_score}</Badge>
+                        </td>
+                        <td className="py-3 pr-3">
+                          <div className="font-medium text-zinc-100">{f.title}</div>
+                          <div className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                            {f.id} · {f.asset?.name ?? f.asset_id} · {f.source_scanner}
+                          </div>
+                        </td>
+                        <td className="py-3 pr-3">
+                          <div className="flex flex-wrap gap-1">
+                            <Badge>{formatSlug(f.primary_domain)}</Badge>
+                            <Badge variant="outline">{formatSlug(f.issue_type)}</Badge>
+                          </div>
+                        </td>
+                        <td className="py-3 pr-3 font-mono text-emerald-300">
+                          {f.mitre_techniques.join(", ")}
+                        </td>
+                        <td className="py-3 pr-3">
+                          {f.owner_team_id ? (
+                            <span className="text-zinc-200">{f.raci.responsible}</span>
+                          ) : (
+                            <Badge variant="critical">UNOWNED</Badge>
+                          )}
+                        </td>
+                        <td className="py-3 pr-3 font-mono">
+                          <span className={f.sla_hours_remaining < 0 ? "text-rose-400 font-semibold" : "text-zinc-300"}>
+                            {f.sla_hours_remaining}h
+                          </span>
+                        </td>
+                        <td className="py-3">
+                          <Badge variant={f.verified_rescan ? "verified" : "outline"}>
+                            {formatSlug(f.lifecycle_stage)}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        )}
+
+        <AuditLedgerPanel
+          events={auditEvents}
+          verification={auditVerify}
+          onVerifyChain={() => void handleVerifyChain()}
+        />
+      </main>
+
+      <Finding360Drawer
+        finding={selectedFinding}
+        actionFeedback={drawerFeedback}
+        onClose={() => setSelectedFinding(null)}
+        onVerify={(id) => void handleVerify(id)}
+        onCloseFinding={(id) => void handleCloseFinding(id)}
+        onApprove={(aprId, dec) => void handleApprove(aprId, dec)}
+      />
+    </div>
+  );
+}
