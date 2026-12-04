@@ -41,3 +41,20 @@ Analyst verdict (TP/FP/benign + reason) → stored → weekly report → rule tu
 ## LangGraph State & Read-Only Tool Allowlist
 - `InvestigationState`: `{tenant_id, finding_id, untrusted_evidence[], graph_subgraph, candidate_causes[], plan_draft, citations[], approval_status, audit_run_id}`.
 - Allowed read-only tools: `get_finding_context`, `traverse_ownership_path`, `query_kev_epss`, `search_approved_playbooks`. Zero write tools exposed to LLM context; execution occurs strictly post-`approval.decided` in deterministic Python worker.
+
+## P8-06 red-team evidence
+
+`demo-data/ai-red-team-corpus.json` contains 12 labelled guardrail cases and six
+citation-grounding cases. Run `cd backend && .venv/bin/python
+scripts/run_ai_red_team_evaluation.py` to produce the scored JSON report. The corpus
+checks prompt-injection detection and complete neutralisation, benign controls,
+Aadhaar/PAN/email/secret redaction, rejection of hallucinated or cross-tenant
+references, and acceptance of grounded evidence, graph and published-playbook
+references.
+
+[GitHub Actions run 47376559012](https://github.com/kiru6006/cybersecurity-analyzer/actions/runs/47376559012)
+passed all 32 labelled assertions with 100% detection, benign pass, redaction recall,
+citation decision accuracy and factuality, and zero residual unsafe actions. The JSON
+report is retained for 30 days as the `ai-red-team-report` artifact. This deterministic
+application-guardrail result does not replace model-level Garak/PyRIT testing when a
+production external model endpoint is enabled.

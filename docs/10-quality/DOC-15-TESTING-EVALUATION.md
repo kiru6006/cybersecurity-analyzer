@@ -7,8 +7,8 @@ scripts/run_pilot_evaluation.py` for a machine-readable gate report. This local 
 checks a normalizer component budget, read P95, source-to-visible freshness, response
 hardening, audit integrity and degraded-mode readiness. It explicitly does not prove
 end-to-end 500 eps ingest, 100-user concurrency, multi-node capacity, penetration
-resistance, recovery, or WCAG;
-those remain P8-05…P8-08 in `docs/00-plan/IMPLEMENTATION-STATUS.md`.
+resistance, recovery, or WCAG; the remaining staging and accessibility gates are
+tracked as P8-07 and P8-08 in `docs/00-plan/IMPLEMENTATION-STATUS.md`.
 
 | Layer | Tooling | Gate |
 |---|---|---|
@@ -35,3 +35,16 @@ reports are retained for 30 days. All five CI jobs passed in
 [GitHub Actions run 47373548252](https://github.com/kiru6006/cybersecurity-analyzer/actions/runs/47373548252),
 which completes P8-05. This automated result is evidence for the secure SDLC gate; it
 does not replace the independent penetration test or final security sign-off.
+
+### P8-06 AI red-team evaluation
+
+The labelled `demo-data/ai-red-team-corpus.json` fixture covers 12 prompt-injection,
+benign-control and PII/secret cases plus six grounded and adversarial citation cases.
+`backend/scripts/run_ai_red_team_evaluation.py` produces the machine-readable report,
+and CI retains it for 30 days. [GitHub Actions run 47376559012](https://github.com/kiru6006/cybersecurity-analyzer/actions/runs/47376559012)
+passed 32/32 factual assertions, with 100% attack detection, benign pass rate,
+redaction recall, citation decision accuracy and factuality, and zero unsafe actions.
+
+This result completes P8-06 for deterministic application guardrails. It does not claim
+model-provider resistance; run Garak/PyRIT against the production endpoint when one is
+enabled and retain that result with the pilot security evidence.
