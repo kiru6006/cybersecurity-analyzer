@@ -42,6 +42,8 @@ scroll regions are keyboard-focusable, the skip link and critical controls meet 
 At 390px the Finding 360° footer keeps acknowledge, escalate, approve, verify and close
 actions visible in a wrapping sticky action area. The backend adds a tenant-safe,
 permission-checked and idempotent manual escalation endpoint with an audit event. Local
-Playwright + axe checks pass at 390px and 1440px. P8-08 remains verification pending
-until the GitHub CI run passes and the incomplete Better Design comprehension/geometry
-review is resolved; the service quota was exhausted before the final recheck.
+Playwright + axe checks pass at 390px and 1440px, and the same suite passed in
+[GitHub Actions run 47386762358](https://github.com/kiru6006/cybersecurity-analyzer/actions/runs/47386762358).
+P8-08 remains verification pending until the incomplete Better Design
+comprehension/geometry review is resolved; the service quota was exhausted before the
+final recheck.

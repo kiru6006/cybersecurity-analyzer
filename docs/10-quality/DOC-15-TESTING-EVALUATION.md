@@ -73,11 +73,12 @@ installs Chromium and runs the same suite against an isolated FastAPI seed datab
 Backend coverage in `backend/tests/test_p8_mobile_critical_actions.py` verifies
 acknowledgement, idempotent manual escalation, SoD approval and audit-chain integrity.
 The current local evidence is 29 passing backend tests, a successful production build,
-and 2 passing Playwright journeys with no axe violations.
+and 2 passing Playwright journeys with no axe violations. The complete six-job pipeline,
+including `accessibility-verify`, passed in
+[GitHub Actions run 47386762358](https://github.com/kiru6006/cybersecurity-analyzer/actions/runs/47386762358).
 
 This is automated and visual-check evidence, not a declaration that every WCAG success
 criterion has been independently audited. The Better Design geometry capture completed
 at 390, 1440 and 1728px but included intentional full-dashboard horizontal scrollers;
 its final scoped comprehension/recheck could not run after the query quota was
-exhausted. Keep P8-08 at **Verification pending** until remote CI passes and that review
-gap is closed.
+exhausted. Keep P8-08 at **Verification pending** until that review gap is closed.
