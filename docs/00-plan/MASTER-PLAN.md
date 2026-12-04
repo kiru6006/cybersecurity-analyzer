@@ -1,6 +1,6 @@
 # Master Plan & Approach — CyberSentinel AI
 
-Status: DRAFT · Owner: Principal Architect · Baseline: `4.md` + `3.md` (category-first) + gap closure from `2.md`
+Status: ACTIVE · Owner: Principal Architect · Baseline: `4.md` + `3.md` (category-first) + gap closure from `2.md` · Execution: [`IMPLEMENTATION-STATUS.md`](IMPLEMENTATION-STATUS.md)
 
 ## 1. Analysis summary of source docs
 - **Agreement across all sources:** entity-centric *ownership–evidence graph first, AI second*; closed loop to *verified* closure; specialist agents with human approval gates; integrate scanners, never rebuild; OCSF normalisation; contextual risk (KEV/EPSS/business criticality > CVSS).
@@ -79,4 +79,4 @@ Scope/out-of-scope · requirements with IDs · acceptance criteria · open quest
 - **P-5 Workflow:** Completed — Versioned Playbook Registry with `BR-04` SoD publish gate, Remediation Plans with dependency blockers & prevention controls, idempotent progressive SLA Escalation Engine (`UNOWNED_4H`, `80_PCT_WARNING`, `BREACH`), departed-employee owner re-routing, Jira/ServiceNow/Slack write-back (`005_p5_remediation_rls.sql`), and `cyber-new.md` `L1–L5` Master Taxonomy integration.
 - **P-6 AI Agents:** Completed — 4-stage Specialist AI Investigation Pipeline (`AI Security Guard`, `SOC Triage`, `Root-Cause Graph`, `Playbook Planner`), DPDP PII/secret redactor, `<untrusted_evidence>` prompt-injection neutralizer, mandatory `BR-05` ground-truth citation gate, structured TP/FP analyst feedback loop (`006_p6_ai_agents_rls.sql`), and React 19 AI Copilot & Self-Governance Scorecard UI.
 - **P-7 Verify & GRC:** Completed — Control Library (`DPDP`, `CERT-In 6h`, `RBI`, `ISO 27001`, `OWASP LLM`), live framework posture & control drift engine, time-bound `RiskAcceptance` exceptions with `BR-04` SoD & automatic expiry reopen sweep, statutory Breach Notification Clocks, and HMAC-signed JSON-LD Chain-of-Custody Evidence Pack exporter (`007_p7_governance_rls.sql`).
-- **Next (`P-8` Harden & Pilot):** Security hardening (security headers, rate-limit guard, degraded-mode resilience check), synthetic banking enterprise bulk demo-data generator (`demo-data/`), NFR latency/throughput benchmark & pilot evaluation suite (`DOC-15`, `DOC-16`, `DOC-17`), and promotion of specs to `APPROVED`.
+- **P-8 Harden & Pilot:** In progress — application hardening, degraded-mode reporting, the deterministic enterprise topology and complete pilot scenario corpus, and the local NFR/pilot evaluation harness are implemented. The next item is **P8-05 Security and supply-chain CI gates**. Staging load, recovery drills, accessibility/mobile verification, controlled-pilot KPI sign-off, and promotion of specs to `APPROVED` remain open. See [`IMPLEMENTATION-STATUS.md`](IMPLEMENTATION-STATUS.md).

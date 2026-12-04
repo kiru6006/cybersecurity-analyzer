@@ -5,6 +5,8 @@
 
 ## Architecture & Specification Baseline
 All 17 domain specifications, gap-closure matrices, threat model, and ADRs (`ADR-001..007`) live in [`docs/README.md`](docs/README.md).
+Current implementation progress and the next sequential work item live in
+[`docs/00-plan/IMPLEMENTATION-STATUS.md`](docs/00-plan/IMPLEMENTATION-STATUS.md).
 
 - **Frontend (`frontend/`):** React 19, TypeScript (strict), Vite, Tailwind CSS, shadcn/ui primitives — role-scoped workspaces, URL-synced 9-axis category pivot bar, Finding 360° operational drawer, SoD human approval gate, SHA-256 audit verifier.
 - **Backend (`backend/`):** Python FastAPI modular monolith (`core`, `tenancy`, `auth`, `rbac`, `audit`, `findings`) — OIDC/JWT claims, PostgreSQL Row-Level Security (`migrations/001_p1_foundation_rls.sql`), Separation of Duties (`BR-04`), Independent Verification Gate (`BR-02`), cryptographic SHA-256 audit hash chain.

@@ -4,7 +4,7 @@
 > Not a dashboard. A closed-loop decision engine:
 > **Signal → Classify → Evidence → Root cause → Owner → Fix → Approve → Verify → Prevent.**
 
-Status: **ACTIVE — Phase 0 (DRAFT specs) & Phase 1 (Foundation) executing** (see [00-plan/OPEN-DECISIONS.md](00-plan/OPEN-DECISIONS.md)).
+Status: **ACTIVE — P-8 Harden & Pilot executing** (see [00-plan/IMPLEMENTATION-STATUS.md](00-plan/IMPLEMENTATION-STATUS.md)).
 
 ## Source inputs (repo root, kept unchanged)
 | File | Content | Used for |
@@ -23,6 +23,7 @@ docs/
 ├── README.md                         ← this index
 ├── 00-plan/                          ← Program-level (Sr Enterprise / Principal Architect)
 │   ├── MASTER-PLAN.md                  approach, phases, workstreams, exit gates
+│   ├── IMPLEMENTATION-STATUS.md         verified phase status and next sequential item
 │   ├── OPEN-DECISIONS.md               decisions needing your confirmation
 │   ├── GAP-CLOSURE.md                  2.md gaps → owning doc → phase
 │   └── RISK-REGISTER.md                delivery + product risks

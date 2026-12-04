@@ -1,0 +1,42 @@
+# Implementation Status
+
+Status: **ACTIVE** · Last reconciled: **2026-12-04** · Source of truth: `MASTER-PLAN.md`
+
+This checklist records implemented evidence, the current gate, and the next item. A
+phase is complete only when its exit gate is verified; code existing by itself is not
+enough.
+
+## Phase status
+
+| Phase | Status | Verified evidence |
+|---|---|---|
+| P-0 Specs | Complete | DOC-01…17 at DRAFT, D-01…13 approved, ADR-001…007 present |
+| P-1 Foundation | Complete | Auth, tenancy, RBAC, audit, findings, CI and Compose; isolation tests green |
+| P-2 Graph & 360° | Complete | Graph repository, Finding 360°, Asset 360° and owner paths |
+| P-3 Connectors | Complete | Wazuh, Trivy and Prowler normalisation, HMAC, dedup and DLQ |
+| P-4 Risk & TI | Complete | Seven-factor risk engine, KEV/EPSS and threat correlation |
+| P-5 Workflow | Complete | Playbooks, SoD, SLA escalation, owner rerouting and write-back |
+| P-6 AI Agents | Complete | Guarded cited pipeline, PII shield and analyst feedback |
+| P-7 Verify & GRC | Complete | Verification, controls, exceptions, clocks and custody packs |
+| P-8 Harden & Pilot | In progress | P8-01…P8-04 complete locally; P8-05 workflow is implemented but remains open until a GitHub Actions run is green |
+
+## P-8 sequential checklist
+
+| ID | Work item | Status | Evidence / exit condition |
+|---|---|---|---|
+| P8-01 | Application hardening and degraded-mode check | Complete | Security headers, protected-endpoint rate limit, `/ops/status`, automated tests |
+| P8-02 | Deterministic enterprise topology generator | Complete | 5 BUs, 10 apps, 40 teams, 500 assets, 1,000 identities, exact ownership/service-account contracts |
+| P8-03 | Repeatable local NFR and pilot evaluation harness | Complete | `backend/scripts/run_pilot_evaluation.py`; read/freshness/security/audit/degraded-mode gates plus a normalizer component budget; end-to-end NFR-01 remains P8-07 |
+| P8-04 | Complete pilot scenario corpus | Complete | Five closed-loop scenarios, 2,000 noise findings, 10 cross-scanner duplicate groups and five AI ground-truth labels |
+| P8-05 | Security and supply-chain CI gates | Verification pending | Semgrep, Trivy, Gitleaks, SPDX SBOM and ZAP API baseline are wired in `.github/workflows/ci.yml`; mark complete only after a green remote run with retained artifacts |
+| P8-06 | AI red-team corpus and scored evaluation | Pending | Prompt-injection/PII corpus, 0 unsafe actions, citation and factuality report |
+| P8-07 | Scale, concurrency and recovery drills | Pending | Staging load for 500 eps/100 users plus measured backup restore and RPO/RTO evidence |
+| P8-08 | Accessibility and critical mobile actions | Pending | WCAG 2.2 AA audit and ack/escalate/approve responsive journeys |
+| P8-09 | Controlled pilot KPI baseline and sign-off | Pending | KPI report, security sign-off, risks accepted or closed |
+| P8-10 | Promote specifications | Pending | DOC-01…17 move from DRAFT to APPROVED only after P8-09 |
+
+## Current execution rule
+
+Proceed in numeric order. Update this file and the owning DOC after each verified item.
+Do not mark staging, security, accessibility, recovery or pilot sign-off complete from a
+local unit test.

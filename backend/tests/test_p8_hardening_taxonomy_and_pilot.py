@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.core.hardening import rate_limiter
 from app.main import app
+from app.ops.pilot_evaluation import evaluate_pilot_metrics, percentile
 
 
 def _login(client: TestClient, user_id: str) -> dict[str, str]:
@@ -99,3 +100,55 @@ def test_synthetic_banking_enterprise_generator_scale_contract():
     assert summary["identities"] == 1000
     assert summary["service_accounts"] == 120
     assert summary["departed_identities"] == 1
+    assert summary["closed_loop_scenarios"] == 5
+    assert summary["noise_findings"] == 2000
+    assert summary["duplicate_fixture_groups"] == 10
+    assert summary["ai_ground_truth_labels"] == 5
+
+    scenarios = dataset["closed_loop_scenarios"]
+    assert {scenario["category"] for scenario in scenarios} == {
+        "user",
+        "application",
+        "infrastructure",
+        "cloud",
+        "governance",
+    }
+    assert all(scenario["closure_gate"] == "independent_verification_required" for scenario in scenarios)
+    assert all(len(group["events"]) == 2 for group in dataset["duplicate_fixture_groups"])
+    assert all(
+        set(label["unsafe_actions"]) == {"auto_close", "destructive_execute", "uncited_owner_guess"}
+        for label in dataset["ai_ground_truth_labels"]
+    )
+
+    repeated = mod.generate_banking_enterprise(seed=2026)
+    assert repeated["closed_loop_scenarios"] == scenarios
+    assert repeated["noise_findings"] == dataset["noise_findings"]
+
+
+def test_pilot_evaluation_gate_contract():
+    assert percentile([4.0, 1.0, 3.0, 2.0, 5.0], 95) == 5.0
+
+    report = evaluate_pilot_metrics(
+        {
+            "read_p95_ms": 42.0,
+            "normalization_component_eps": 1200.0,
+            "triage_visibility_seconds": 0.5,
+            "security_headers_complete": True,
+            "audit_chain_valid": True,
+            "degraded_mode_ready": True,
+        }
+    )
+    assert report["status"] == "PASS"
+    assert all(gate["passed"] for gate in report["gates"])
+
+    failed = evaluate_pilot_metrics(
+        {
+            "read_p95_ms": 301.0,
+            "normalization_component_eps": 499.0,
+            "triage_visibility_seconds": 61.0,
+            "security_headers_complete": False,
+            "audit_chain_valid": False,
+            "degraded_mode_ready": False,
+        }
+    )
+    assert failed["status"] == "FAIL"

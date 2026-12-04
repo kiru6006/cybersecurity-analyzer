@@ -36,5 +36,123 @@ jobs:
           node-version: "22"
       - name: Install & build React 19 Command Centre
         run: |
-          npm install
+          npm ci
           npm run build
+
+  sast-and-secrets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Run Semgrep OWASP/Python rules
+        run: |
+          python -m pip install "semgrep==1.187.0"
+          semgrep scan --config p/owasp-top-ten --config p/python --error --sarif --output semgrep.sarif .
+      - name: Retain Semgrep report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Scan Git history for secrets
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  supply-chain-and-sbom:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: Generate SPDX software bill of materials
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          artifact-name: cybersentinel-sbom.spdx.json
+      - name: Generate Trivy vulnerability report
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: json
+          output: trivy-report.json
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+      - name: Retain Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report
+          path: trivy-report.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Enforce fixed high and critical vulnerability gate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: table
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          skip-setup-trivy: true
+
+  zap-api-baseline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Start isolated pilot API
+        run: |
+          cd backend
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install ".[dev]"
+          CS_DATABASE_URL=sqlite:////tmp/cybersentinel-zap.db .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 > zap-api.log 2>&1 &
+          echo $! > /tmp/cybersentinel-api.pid
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8000/healthz >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat zap-api.log
+          exit 1
+      - name: Run OWASP ZAP API baseline
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/backend:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py \
+            -t http://127.0.0.1:8000/openapi.json \
+            -f openapi \
+            -r zap-report.html \
+            -J zap-report.json \
+            -I
+      - name: Retain ZAP reports and API log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-api-baseline
+          path: |
+            backend/zap-report.html
+            backend/zap-report.json
+            backend/zap-api.log
+          if-no-files-found: warn
+          retention-days: 30

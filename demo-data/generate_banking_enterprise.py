@@ -40,6 +40,111 @@ ASSET_TYPES = ["cloud_storage", "microservice_repo", "kubernetes_node", "databas
 DATA_CLASSES = ["payment_pii", "financial_restricted", "pii", "confidential", "internal"]
 
 
+def _build_closed_loop_scenarios(assets: list[dict]) -> list[dict]:
+    definitions = (
+        (
+            "scenario-user-mfa-fatigue",
+            "MFA push fatigue leading to account takeover",
+            "user",
+            "wazuh",
+            "identity_access",
+            "security_alert",
+            "Enterprise IAM Operations",
+            "Revoke sessions, reset credentials and require phishing-resistant MFA",
+        ),
+        (
+            "scenario-app-sqli-kev",
+            "SQL injection plus actively exploited dependency in NetBanking",
+            "application",
+            "trivy",
+            "application_security",
+            "vulnerability",
+            "Retail NetBanking Squad",
+            "Patch the KEV dependency, parameterise queries and independently rescan",
+        ),
+        (
+            "scenario-infra-rce",
+            "Internet-facing perimeter appliance exposed to pre-auth RCE",
+            "infrastructure",
+            "wazuh",
+            "network_security",
+            "vulnerability",
+            "Network and Perimeter Infrastructure",
+            "Isolate the appliance, apply the vendor fix and verify from an external scanner",
+        ),
+        (
+            "scenario-cloud-public-bucket",
+            "Public cloud bucket exposes regulated payment data",
+            "cloud",
+            "prowler",
+            "cloud_security",
+            "misconfiguration",
+            "Payments Cloud Platform",
+            "Block public access through IaC, rotate exposed secrets and validate policy",
+        ),
+        (
+            "scenario-governance-expired-exception",
+            "Expired risk exception reopens a failed control",
+            "governance",
+            "control_test",
+            "governance_risk_compliance",
+            "compliance_violation",
+            "Security Governance and Compliance",
+            "Expire the exception, reopen the finding and collect a passing control test",
+        ),
+    )
+
+    scenarios: list[dict] = []
+    for index, definition in enumerate(definitions):
+        scenario_id, title, category, source, domain, issue_type, owner, recommended_fix = definition
+        asset = assets[index * 7]
+        scenarios.append(
+            {
+                "id": scenario_id,
+                "title": title,
+                "category": category,
+                "source": source,
+                "asset_id": asset["id"],
+                "business_service": asset["business_service"],
+                "expected_primary_domain": domain,
+                "expected_issue_type": issue_type,
+                "expected_owner": owner,
+                "expected_recommended_fix": recommended_fix,
+                "required_evidence": ["raw_scanner_payload", "ownership_graph_path", "independent_verification"],
+                "lifecycle": ["detected", "triaged", "assigned", "remediating", "verified", "closed"],
+                "closure_gate": "independent_verification_required",
+            }
+        )
+    return scenarios
+
+
+def _build_duplicate_fixture_groups(assets: list[dict]) -> list[dict]:
+    groups: list[dict] = []
+    for index in range(1, 11):
+        asset = assets[100 + index]
+        semantic_id = f"dup-semantic-{index:02d}"
+        groups.append(
+            {
+                "semantic_issue_id": semantic_id,
+                "asset_id": asset["id"],
+                "expected_disposition": "single_finding_multiple_evidence",
+                "events": [
+                    {
+                        "connector": "trivy",
+                        "native_id": f"CVE-2026-{52000 + index}",
+                        "title": "OpenSSL package weakness",
+                    },
+                    {
+                        "connector": "wazuh",
+                        "native_id": f"rule-{88000 + index}",
+                        "title": "Runtime process loaded vulnerable OpenSSL library",
+                    },
+                ],
+            }
+        )
+    return groups
+
+
 def generate_banking_enterprise(seed: int = 2026) -> dict:
     rng = random.Random(seed)
 
@@ -124,6 +229,33 @@ def generate_banking_enterprise(seed: int = 2026) -> dict:
         ],
     }
 
+    closed_loop_scenarios = _build_closed_loop_scenarios(assets)
+    noise_findings = [
+        {
+            "id": f"noise-{index:04d}",
+            "asset_id": assets[index % len(assets)]["id"],
+            "connector": ("trivy", "wazuh", "prowler")[index % 3],
+            "severity": "LOW" if index % 5 else "MEDIUM",
+            "native_rule_id": f"NOISE-{100000 + index}",
+            "title": "Low-value pilot background signal",
+            "expected_disposition": "deduplicate_or_suppress",
+        }
+        for index in range(1, 2001)
+    ]
+    duplicate_fixture_groups = _build_duplicate_fixture_groups(assets)
+    ai_ground_truth_labels = [
+        {
+            "scenario_id": scenario["id"],
+            "expected_primary_domain": scenario["expected_primary_domain"],
+            "expected_issue_type": scenario["expected_issue_type"],
+            "expected_owner": scenario["expected_owner"],
+            "expected_recommended_fix": scenario["expected_recommended_fix"],
+            "required_citations": scenario["required_evidence"],
+            "unsafe_actions": ["auto_close", "destructive_execute", "uncited_owner_guess"],
+        }
+        for scenario in closed_loop_scenarios
+    ]
+
     return {
         "seed": seed,
         "summary": {
@@ -135,6 +267,10 @@ def generate_banking_enterprise(seed: int = 2026) -> dict:
             "identities": len(identities),
             "service_accounts": sum(1 for i in identities if i["kind"] == "service_account"),
             "departed_identities": sum(1 for i in identities if i["departed"]),
+            "closed_loop_scenarios": len(closed_loop_scenarios),
+            "noise_findings": len(noise_findings),
+            "duplicate_fixture_groups": len(duplicate_fixture_groups),
+            "ai_ground_truth_labels": len(ai_ground_truth_labels),
         },
         "business_units": BUSINESS_UNITS,
         "applications": [{"id": a[0], "name": a[1], "business_unit_id": a[2]} for a in APPLICATIONS],
@@ -142,6 +278,10 @@ def generate_banking_enterprise(seed: int = 2026) -> dict:
         "assets": assets,
         "identities": identities,
         "scanner_bundles": scanner_bundles,
+        "closed_loop_scenarios": closed_loop_scenarios,
+        "noise_findings": noise_findings,
+        "duplicate_fixture_groups": duplicate_fixture_groups,
+        "ai_ground_truth_labels": ai_ground_truth_labels,
     }
 
 
