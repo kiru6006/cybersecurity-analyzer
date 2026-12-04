@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Crosshair, Filter, Layers, Network, Radar, RotateCcw, Server, Shield } from "lucide-react";
+import { AlertTriangle, Crosshair, Filter, GitPullRequest, Layers, Network, Radar, RotateCcw, Server, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,6 +7,7 @@ import { Asset360Drawer } from "@/features/asset-360/Asset360Drawer";
 import { AuditLedgerPanel } from "@/features/audit/AuditLedgerPanel";
 import { Finding360Drawer } from "@/features/finding-360/Finding360Drawer";
 import { KnowledgeGraphView } from "@/features/graph/KnowledgeGraphView";
+import { RemediationView } from "@/features/remediation/RemediationView";
 import { ScanCentreView } from "@/features/scan-centre/ScanCentreView";
 import { ThreatIntelView } from "@/features/threat-intel/ThreatIntelView";
 import {
@@ -17,8 +18,10 @@ import {
   type AuditVerifyResult,
   type FindingRecord,
   type GraphOverviewPayload,
+  type MasterTaxonomyPayload,
   type MetricsSummary,
   type Persona,
+  type RemediationOverviewPayload,
   type ScanCentrePayload,
   type TaxonomyCatalog,
   type ThreatIntelOverviewPayload,
@@ -50,17 +53,22 @@ function readFiltersFromUrl(): PivotFilters {
 
 export function App() {
   const [taxonomy, setTaxonomy] = useState<TaxonomyCatalog | null>(null);
+  const [masterTaxonomy, setMasterTaxonomy] = useState<MasterTaxonomyPayload | null>(null);
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [activePersona, setActivePersona] = useState<Persona | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"findings" | "assets" | "graph" | "scans" | "ti">("findings");
+  const [activeTab, setActiveTab] = useState<"findings" | "assets" | "graph" | "scans" | "ti" | "remediation">(
+    "findings",
+  );
   const [filters, setFilters] = useState<PivotFilters>(readFiltersFromUrl);
   const [findings, setFindings] = useState<FindingRecord[]>([]);
   const [assets, setAssets] = useState<AssetSummaryRecord[]>([]);
   const [graphOverview, setGraphOverview] = useState<GraphOverviewPayload | null>(null);
   const [scanCentre, setScanCentre] = useState<ScanCentrePayload | null>(null);
   const [threatIntel, setThreatIntel] = useState<ThreatIntelOverviewPayload | null>(null);
+  const [remediation, setRemediation] = useState<RemediationOverviewPayload | null>(null);
+  const [workflowMsg, setWorkflowMsg] = useState<string | null>(null);
   const [ingestStatus, setIngestStatus] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<MetricsSummary | null>(null);
   const [auditEvents, setAuditEvents] = useState<AuditEventRecord[]>([]);
@@ -93,6 +101,7 @@ export function App() {
     setSelectedAsset(null);
     setAuditVerify(null);
     setIngestStatus(null);
+    setWorkflowMsg(null);
     const auth = await api.exchangeToken(userId);
     setToken(auth.access_token);
     setActivePersona(auth.user);
@@ -100,8 +109,9 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    Promise.all([api.getTaxonomy(), api.getPersonas()]).then(([tax, list]) => {
+    Promise.all([api.getTaxonomy(), api.getMasterTaxonomy(), api.getPersonas()]).then(([tax, mTax, list]) => {
       setTaxonomy(tax);
+      setMasterTaxonomy(mTax);
       setPersonas(list);
       if (list.length > 0) {
         void switchPersona(list[0].id);
@@ -126,12 +136,13 @@ export function App() {
     const auditPromise = api.listAuditEvents(token).catch(() => []);
     const scanPromise = api.getScanCentre(token).catch(() => null);
     try {
-      const [fList, aList, gOver, sCentre, tiOver, mSum, aEvents] = await Promise.all([
+      const [fList, aList, gOver, sCentre, tiOver, remOver, mSum, aEvents] = await Promise.all([
         api.listFindings(token, queryParams),
         api.listAssets(token, filters.unowned_only),
         api.getGraphOverview(token),
         scanPromise,
         api.getThreatIntelOverview(token),
+        api.getRemediationOverview(token),
         api.getMetrics(token),
         auditPromise,
       ]);
@@ -140,6 +151,7 @@ export function App() {
       setGraphOverview(gOver);
       setScanCentre(sCentre);
       setThreatIntel(tiOver);
+      setRemediation(remOver);
       setMetrics(mSum);
       setAuditEvents(aEvents);
       setAccessDeniedReason(null);
@@ -148,6 +160,7 @@ export function App() {
       setAssets([]);
       setGraphOverview(null);
       setThreatIntel(null);
+      setRemediation(null);
       setScanCentre(await scanPromise);
       setMetrics(null);
       setAuditEvents(await auditPromise);
@@ -258,6 +271,51 @@ export function App() {
       );
     }
     await refreshWorkspace();
+  };
+
+  const handleRunSlaSweep = async () => {
+    if (!token) return;
+    try {
+      const res = await api.runSlaSweep(token);
+      setWorkflowMsg(`SLA sweep evaluated ${res.evaluated_findings} findings; raised ${res.new_escalations.length} new escalation(s).`);
+      await refreshWorkspace();
+    } catch (err) {
+      setWorkflowMsg(err instanceof Error ? err.message : "SLA sweep failed");
+    }
+  };
+
+  const handleReassignLeaver = async () => {
+    if (!token) return;
+    try {
+      const res = await api.reassignLeaver(token, "usr-apex-leaver", "usr-apex-cloud");
+      setWorkflowMsg(`Leaver re-routing complete: ${res.reassigned_count} plan(s) transferred to Payments Cloud Lead.`);
+      await refreshWorkspace();
+    } catch (err) {
+      setWorkflowMsg(err instanceof Error ? err.message : "Leaver reassignment denied");
+    }
+  };
+
+  const handlePublishPlaybook = async (pbId: string) => {
+    if (!token) return;
+    try {
+      await api.publishPlaybook(token, pbId);
+      setWorkflowMsg("Playbook approved and published under BR-04 Separation of Duties.");
+      await refreshWorkspace();
+    } catch (err) {
+      setWorkflowMsg(err instanceof Error ? err.message : "Playbook publish denied");
+      await refreshWorkspace();
+    }
+  };
+
+  const handleSyncTicket = async (planId: string, provider: "jira" | "servicenow" | "slack") => {
+    if (!token) return;
+    try {
+      const res = await api.syncExternalTicket(token, planId, provider);
+      setWorkflowMsg(`Bi-directional write-back synced: ${res.external_key}`);
+      await refreshWorkspace();
+    } catch (err) {
+      setWorkflowMsg(err instanceof Error ? err.message : "Ticket sync denied");
+    }
   };
 
   const resetFilters = () =>
@@ -377,6 +435,13 @@ export function App() {
               onClick={() => setActiveTab("ti")}
             >
               <Crosshair className="h-3.5 w-3.5" /> Threat Intel & Risk Lab
+            </Button>
+            <Button
+              variant={activeTab === "remediation" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setActiveTab("remediation")}
+            >
+              <GitPullRequest className="h-3.5 w-3.5" /> Remediation, SLA & L1–L5
             </Button>
           </nav>
         )}
@@ -519,6 +584,17 @@ export function App() {
               </div>
             )}
           </Card>
+        ) : activeTab === "remediation" ? (
+          <RemediationView
+            overview={remediation}
+            masterTaxonomy={masterTaxonomy}
+            workflowMessage={workflowMsg}
+            onRunSlaSweep={() => void handleRunSlaSweep()}
+            onReassignLeaver={() => void handleReassignLeaver()}
+            onPublishPlaybook={(pbId) => void handlePublishPlaybook(pbId)}
+            onSyncTicket={(planId, prov) => void handleSyncTicket(planId, prov)}
+            onOpenFinding={(id) => void openFinding360(id)}
+          />
         ) : activeTab === "ti" ? (
           <ThreatIntelView
             overview={threatIntel}

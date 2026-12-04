@@ -325,6 +325,63 @@ export interface ThreatIntelOverviewPayload {
   }>;
 }
 
+export interface RemediationOverviewPayload {
+  tenant_id: string;
+  playbooks: Array<{
+    id: string;
+    code: string;
+    name: string;
+    version: number;
+    status: string;
+    target_domain: string;
+    target_issue_type: string;
+    steps: string[];
+    rollback_instruction: string;
+    author_id: string;
+    approver_id: string | null;
+    executions_count: number;
+    verified_success_rate: number;
+  }>;
+  plans: Array<{
+    id: string;
+    finding_id: string;
+    playbook_id: string | null;
+    assigned_team_id: string | null;
+    assigned_user_id: string;
+    assigned_user_name: string;
+    status: string;
+    blocker_reason: string | null;
+    prevention_control: string;
+    external_tickets: Array<{
+      id: string;
+      provider: string;
+      external_key: string;
+      sync_status: string;
+    }>;
+  }>;
+  escalations: Array<{
+    id: string;
+    finding_id: string;
+    level: string;
+    escalated_to: string;
+    reason: string;
+    created_iso: string;
+  }>;
+}
+
+export interface MasterTaxonomyPayload {
+  scope_metrics: Record<string, number>;
+  hierarchy: Array<{
+    l1_domain: string;
+    l1_label: string;
+    l2_subcategory: string;
+    l3_capability: string;
+    l4_issue: string;
+    l5_tools: string[];
+    default_owner: string;
+  }>;
+}
+
 const API_BASE = "/api/v1";
 
 async function apiRequest<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
@@ -393,5 +450,32 @@ export const api = {
     apiRequest<RiskEvaluationPayload>("/risk/simulate", token, {
       method: "POST",
       body: JSON.stringify(input),
+    }),
+  getMasterTaxonomy: () => apiRequest<MasterTaxonomyPayload>("/taxonomy/hierarchy", null),
+  getRemediationOverview: (token: string) =>
+    apiRequest<RemediationOverviewPayload>("/remediation/overview", token),
+  publishPlaybook: (token: string, playbookId: string) =>
+    apiRequest<{ id: string; status: string }>(`/remediation/playbooks/${playbookId}/publish`, token, {
+      method: "POST",
+    }),
+  runSlaSweep: (token: string) =>
+    apiRequest<{ evaluated_findings: number; new_escalations: Array<{ finding_id: string; level: string }> }>(
+      "/remediation/sla-sweep",
+      token,
+      { method: "POST" },
+    ),
+  reassignLeaver: (token: string, departedUserId: string, fallbackUserId: string) =>
+    apiRequest<{ reassigned_count: number; reassigned_plans: string[] }>(
+      "/remediation/leaver-reassignment",
+      token,
+      {
+        method: "POST",
+        body: JSON.stringify({ departed_user_id: departedUserId, fallback_user_id: fallbackUserId }),
+      },
+    ),
+  syncExternalTicket: (token: string, planId: string, provider: "jira" | "servicenow" | "slack") =>
+    apiRequest<{ id: string; external_key: string }>(`/remediation/plans/${planId}/sync-ticket`, token, {
+      method: "POST",
+      body: JSON.stringify({ provider }),
     }),
 };

@@ -1,6 +1,6 @@
 # DOC-03 Security Taxonomy (Category Framework)
 
-Status: DRAFT · Owner: Sr Cybersecurity Expert · Trace: `3.md` (governing), `cyber-spec.md` §3–6, `cyber-brd.md`
+Status: DRAFT · Owner: Sr Cybersecurity Expert · Trace: `3.md` (governing), `cyber-new.md` (L1–L5 Master Taxonomy), `cyber-spec.md` §3–6
 
 ## Rule
 Every finding / asset / action carries **all 9 axes**. Taxonomies are **imported reference data** (versioned), not hardcoded.
@@ -58,3 +58,13 @@ Taxonomies load from versioned YAML/JSON packs (`taxonomy_version`), keyed by sl
 | Wazuh | 2004 Detection Finding | `secops` / `endpoint` | `endpoint` | `external` / `internal` | `security_alert` | `endpoint_monitoring` |
 | Trivy (SCA/Image) | 2002 Vulnerability Finding | `supply_chain` / `container_k8s` | `container`, `supply_chain` | `software_weakness` | `vulnerability` | `sca` / `container_scanning` |
 | Prowler | 2003 Compliance Finding | `cloud` | `cloud` | `config_failure` | `misconfiguration` | `cspm` |
+
+## 5-Level Hierarchical Master Taxonomy (`cyber-new.md` Consolidation)
+Every finding and playbook maps into the 5-tier operational taxonomy (exposed via `GET /api/v1/taxonomy/hierarchy`):
+- **L1 Main Category (20 modules):** Physical, Network/Zero-Trust, Endpoint, IAM, PAM, Application, API, Data/Crypto, Cloud, Infrastructure, Container/K8s, DevSecOps, Supply Chain, Vulnerability Mgmt, SecOps/IR, Threat Intel, Human, AI/Agentic, OT/IoT/Third-Party, GRC/Resilience.
+- **L2 Subcategory (117 submodules):** e.g. Web Application Security, Cloud Storage Posture, Conditional Access & MFA, Container Image Integrity, LLM Guardrails & Residency.
+- **L3 Capability / Control:** e.g. Input Validation, Public Access Block, Phishing-Resistant FIDO2 MFA, Pinned SBOM Lockfiles, Outbound PII Redaction Gateway.
+- **L4 Security Issue (24 canonical operational patterns, visible + hidden risks):** e.g. SQL Injection, Public S3 Settlement Exposure, MFA Push-Bombing, Pre-Auth Edge RCE, Unredacted Shadow-AI Leakage.
+- **L5 Tool or Compensating Control (35 registry entries):** e.g. Prowler, Trivy, Wazuh, Semgrep, ZAP, Garak, OPA, Keycloak.
+
+Supports **many-to-many** category membership (`primary_domain` + `secondary_domains[]`) and all **18 Common Intelligence Capabilities** (including Dependency Intelligence and Prevention Intelligence).

@@ -15,6 +15,7 @@ Status: **ACTIVE — Phase 0 (DRAFT specs) & Phase 1 (Foundation) executing** (s
 | `2.md` | Expert gap analysis | Gap-closure backlog |
 | `3.md` = `categories.md` | Category-first PRD (identical files) | Taxonomy, data model, UX |
 | `4.md` | Final consolidated PRD baseline | Baseline of record |
+| `cyber-new.md` | 5-level (`L1–L5`) Master Taxonomy consolidated from 9 infographics | DOC-03, Taxonomy Engine |
 
 ## Folder structure
 ```

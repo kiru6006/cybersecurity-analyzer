@@ -20,6 +20,7 @@ from app.core.taxonomy import (
 )
 from app.findings.router import build_findings_router
 from app.graph.router import build_graph_and_assets_router
+from app.remediation.router import build_remediation_router
 from app.seed import seed_demo_data
 from app.threat_intel.router import build_threat_intel_router
 
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
     app.include_router(build_graph_and_assets_router(), prefix=settings.api_prefix)
     app.include_router(build_connectors_router(), prefix=settings.api_prefix)
     app.include_router(build_threat_intel_router(), prefix=settings.api_prefix)
+    app.include_router(build_remediation_router(), prefix=settings.api_prefix)
     app.include_router(build_audit_router(), prefix=settings.api_prefix)
     return app
 
