@@ -499,6 +499,42 @@ export interface CustodyManifestPayload {
   }>;
 }
 
+export interface TaxonomyEnginePayload {
+  scope_metrics: Record<string, number>;
+  modules: Array<{
+    domain: string;
+    label: string;
+    submodules: string[];
+    open_findings_count: number;
+    playbooks_count: number;
+    controls_count: number;
+  }>;
+  capabilities_l3: string[];
+  operational_patterns_l4: Array<{
+    category: string;
+    problem: string;
+    detection: string;
+    owner: string;
+    solution: string;
+  }>;
+  tools_l5: string[];
+}
+
+export interface OpsStatusPayload {
+  status: string;
+  tenant_id: string;
+  residency_region: string;
+  database_healthy: boolean;
+  audit_chain_valid: boolean;
+  audit_blocks: number;
+  degraded_mode_ready: boolean;
+  nfr_targets: {
+    p95_read_ms_budget: number;
+    rpo_minutes: number;
+    rto_minutes: number;
+  };
+}
+
 const API_BASE = "/api/v1";
 
 async function apiRequest<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
@@ -646,4 +682,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ framework }),
     }),
+  getTaxonomyEngine: (token: string, q = "") =>
+    apiRequest<TaxonomyEnginePayload>(
+      `/taxonomy/engine${q ? `?q=${encodeURIComponent(q)}` : ""}`,
+      token,
+    ),
+  getOpsStatus: (token: string) => apiRequest<OpsStatusPayload>("/ops/status", token),
 };

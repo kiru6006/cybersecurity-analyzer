@@ -9,6 +9,7 @@ from app.auth.security import build_auth_router
 from app.connectors.router import build_connectors_router
 from app.core.config import settings
 from app.core.db import Base, SessionLocal, engine
+from app.core.hardening import SecurityHardeningMiddleware
 from app.core.taxonomy import (
     BusinessImpact,
     IssueType,
@@ -22,6 +23,7 @@ from app.core.taxonomy import (
 from app.findings.router import build_findings_router
 from app.governance.router import build_governance_router
 from app.graph.router import build_graph_and_assets_router
+from app.ops.router import build_ops_and_taxonomy_router
 from app.remediation.router import build_remediation_router
 from app.seed import seed_demo_data
 from app.threat_intel.router import build_threat_intel_router
@@ -37,6 +39,7 @@ async def lifespan(_: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+    app.add_middleware(SecurityHardeningMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -70,6 +73,7 @@ def create_app() -> FastAPI:
     app.include_router(build_remediation_router(), prefix=settings.api_prefix)
     app.include_router(build_ai_router(), prefix=settings.api_prefix)
     app.include_router(build_governance_router(), prefix=settings.api_prefix)
+    app.include_router(build_ops_and_taxonomy_router(), prefix=settings.api_prefix)
     app.include_router(build_audit_router(), prefix=settings.api_prefix)
     return app
 

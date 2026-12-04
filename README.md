@@ -27,3 +27,13 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## GitHub Pages
+
+The frontend is published at <https://kiru6006.github.io/cybersecurity-analyzer/> by
+`.github/workflows/pages.yml` whenever `main` is updated. The Pages build uses the
+repository base path so its JavaScript and CSS assets resolve below
+`/cybersecurity-analyzer/`.
+
+GitHub Pages hosts the static frontend only. Run the FastAPI service separately for
+live API data and configure its public URL as part of the production deployment.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Bot, Crosshair, Filter, GitPullRequest, Layers, Network, Radar, RotateCcw, Scale, Server, Shield } from "lucide-react";
+import { AlertTriangle, Bot, Compass, Crosshair, Filter, GitPullRequest, Layers, Network, Radar, RotateCcw, Scale, Server, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { GovernanceView } from "@/features/governance/GovernanceView";
 import { KnowledgeGraphView } from "@/features/graph/KnowledgeGraphView";
 import { RemediationView } from "@/features/remediation/RemediationView";
 import { ScanCentreView } from "@/features/scan-centre/ScanCentreView";
+import { TaxonomyEngineView } from "@/features/taxonomy/TaxonomyEngineView";
 import { ThreatIntelView } from "@/features/threat-intel/ThreatIntelView";
 import {
   api,
@@ -26,10 +27,12 @@ import {
   type GraphOverviewPayload,
   type MasterTaxonomyPayload,
   type MetricsSummary,
+  type OpsStatusPayload,
   type Persona,
   type RemediationOverviewPayload,
   type ScanCentrePayload,
   type TaxonomyCatalog,
+  type TaxonomyEnginePayload,
   type ThreatIntelOverviewPayload,
 } from "@/lib/api";
 import { formatSlug } from "@/lib/utils";
@@ -65,7 +68,7 @@ export function App() {
   const [token, setToken] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    "findings" | "assets" | "graph" | "scans" | "ti" | "remediation" | "ai" | "grc"
+    "findings" | "assets" | "graph" | "scans" | "ti" | "remediation" | "ai" | "grc" | "taxonomy"
   >("findings");
   const [filters, setFilters] = useState<PivotFilters>(readFiltersFromUrl);
   const [findings, setFindings] = useState<FindingRecord[]>([]);
@@ -76,6 +79,8 @@ export function App() {
   const [remediation, setRemediation] = useState<RemediationOverviewPayload | null>(null);
   const [aiGovernance, setAiGovernance] = useState<AiGovernancePayload | null>(null);
   const [grcOverview, setGrcOverview] = useState<GovernanceOverviewPayload | null>(null);
+  const [taxonomyEngine, setTaxonomyEngine] = useState<TaxonomyEnginePayload | null>(null);
+  const [opsStatus, setOpsStatus] = useState<OpsStatusPayload | null>(null);
   const [custodyPack, setCustodyPack] = useState<CustodyManifestPayload | null>(null);
   const [findingAiRuns, setFindingAiRuns] = useState<AgentRunRecord[]>([]);
   const [workflowMsg, setWorkflowMsg] = useState<string | null>(null);
@@ -151,19 +156,24 @@ export function App() {
     const auditPromise = api.listAuditEvents(token).catch(() => []);
     const scanPromise = api.getScanCentre(token).catch(() => null);
     const aiGovPromise = api.getAiGovernance(token).catch(() => null);
+    const taxEngPromise = api.getTaxonomyEngine(token).catch(() => null);
+    const opsPromise = api.getOpsStatus(token).catch(() => null);
     try {
-      const [fList, aList, gOver, sCentre, tiOver, remOver, aiGov, grcOver, mSum, aEvents] = await Promise.all([
-        api.listFindings(token, queryParams),
-        api.listAssets(token, filters.unowned_only),
-        api.getGraphOverview(token),
-        scanPromise,
-        api.getThreatIntelOverview(token),
-        api.getRemediationOverview(token),
-        aiGovPromise,
-        api.getGovernanceOverview(token),
-        api.getMetrics(token),
-        auditPromise,
-      ]);
+      const [fList, aList, gOver, sCentre, tiOver, remOver, aiGov, grcOver, tEng, oStat, mSum, aEvents] =
+        await Promise.all([
+          api.listFindings(token, queryParams),
+          api.listAssets(token, filters.unowned_only),
+          api.getGraphOverview(token),
+          scanPromise,
+          api.getThreatIntelOverview(token),
+          api.getRemediationOverview(token),
+          aiGovPromise,
+          api.getGovernanceOverview(token),
+          taxEngPromise,
+          opsPromise,
+          api.getMetrics(token),
+          auditPromise,
+        ]);
       setFindings(fList);
       setAssets(aList);
       setGraphOverview(gOver);
@@ -172,6 +182,8 @@ export function App() {
       setRemediation(remOver);
       setAiGovernance(aiGov);
       setGrcOverview(grcOver);
+      setTaxonomyEngine(tEng);
+      setOpsStatus(oStat);
       setMetrics(mSum);
       setAuditEvents(aEvents);
       setAccessDeniedReason(null);
@@ -184,6 +196,8 @@ export function App() {
       setGrcOverview(null);
       setScanCentre(await scanPromise);
       setAiGovernance(await aiGovPromise);
+      setTaxonomyEngine(await taxEngPromise);
+      setOpsStatus(await opsPromise);
       setMetrics(null);
       setAuditEvents(await auditPromise);
       setAccessDeniedReason(err instanceof Error ? err.message : "Access denied");
@@ -433,6 +447,12 @@ export function App() {
     }
   };
 
+  const handleTaxonomySearch = async (q: string) => {
+    if (!token) return;
+    const res = await api.getTaxonomyEngine(token, q);
+    setTaxonomyEngine(res);
+  };
+
   const resetFilters = () =>
     setFilters({
       domain: "",
@@ -462,9 +482,14 @@ export function App() {
 
           <div className="flex flex-wrap items-center gap-3">
             {activePersona && (
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 <Badge variant="verified">Tenant: {activePersona.tenant_name}</Badge>
                 <Badge variant="outline">Region: ap-south-1 (DPDP)</Badge>
+                {opsStatus && (
+                  <Badge variant={opsStatus.audit_chain_valid ? "verified" : "critical"}>
+                    {opsStatus.status}
+                  </Badge>
+                )}
               </div>
             )}
             <label className="flex items-center gap-2 text-xs text-zinc-400">
@@ -571,6 +596,13 @@ export function App() {
               onClick={() => setActiveTab("grc")}
             >
               <Scale className="h-3.5 w-3.5" /> GRC, DPDP & Custody
+            </Button>
+            <Button
+              variant={activeTab === "taxonomy" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setActiveTab("taxonomy")}
+            >
+              <Compass className="h-3.5 w-3.5" /> Taxonomy Engine (20/117)
             </Button>
           </nav>
         )}
@@ -713,6 +745,15 @@ export function App() {
               </div>
             )}
           </Card>
+        ) : activeTab === "taxonomy" ? (
+          <TaxonomyEngineView
+            engine={taxonomyEngine}
+            onSearch={(q) => void handleTaxonomySearch(q)}
+            onPivotToDomain={(dom) => {
+              setFilters((f) => ({ ...f, domain: dom }));
+              setActiveTab("findings");
+            }}
+          />
         ) : activeTab === "grc" ? (
           <GovernanceView
             governance={grcOverview}
