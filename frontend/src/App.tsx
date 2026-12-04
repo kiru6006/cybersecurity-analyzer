@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Filter, Layers, RotateCcw, Shield } from "lucide-react";
+import { AlertTriangle, Filter, Layers, Network, RotateCcw, Server, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Asset360Drawer } from "@/features/asset-360/Asset360Drawer";
 import { AuditLedgerPanel } from "@/features/audit/AuditLedgerPanel";
 import { Finding360Drawer } from "@/features/finding-360/Finding360Drawer";
+import { KnowledgeGraphView } from "@/features/graph/KnowledgeGraphView";
 import {
   api,
+  type Asset360Record,
+  type AssetSummaryRecord,
   type AuditEventRecord,
   type AuditVerifyResult,
   type FindingRecord,
+  type GraphOverviewPayload,
   type MetricsSummary,
   type Persona,
   type TaxonomyCatalog,
@@ -45,13 +50,17 @@ export function App() {
   const [activePersona, setActivePersona] = useState<Persona | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
+  const [activeTab, setActiveTab] = useState<"findings" | "assets" | "graph">("findings");
   const [filters, setFilters] = useState<PivotFilters>(readFiltersFromUrl);
   const [findings, setFindings] = useState<FindingRecord[]>([]);
+  const [assets, setAssets] = useState<AssetSummaryRecord[]>([]);
+  const [graphOverview, setGraphOverview] = useState<GraphOverviewPayload | null>(null);
   const [metrics, setMetrics] = useState<MetricsSummary | null>(null);
   const [auditEvents, setAuditEvents] = useState<AuditEventRecord[]>([]);
   const [auditVerify, setAuditVerify] = useState<AuditVerifyResult | null>(null);
 
   const [selectedFinding, setSelectedFinding] = useState<FindingRecord | null>(null);
+  const [selectedAsset, setSelectedAsset] = useState<Asset360Record | null>(null);
   const [accessDeniedReason, setAccessDeniedReason] = useState<string | null>(null);
   const [drawerFeedback, setDrawerFeedback] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -74,6 +83,7 @@ export function App() {
     setLoading(true);
     setAccessDeniedReason(null);
     setSelectedFinding(null);
+    setSelectedAsset(null);
     setAuditVerify(null);
     const auth = await api.exchangeToken(userId);
     setToken(auth.access_token);
@@ -107,17 +117,23 @@ export function App() {
     if (!token) return;
     const auditPromise = api.listAuditEvents(token).catch(() => []);
     try {
-      const [fList, mSum, aEvents] = await Promise.all([
+      const [fList, aList, gOver, mSum, aEvents] = await Promise.all([
         api.listFindings(token, queryParams),
+        api.listAssets(token, filters.unowned_only),
+        api.getGraphOverview(token),
         api.getMetrics(token),
         auditPromise,
       ]);
       setFindings(fList);
+      setAssets(aList);
+      setGraphOverview(gOver);
       setMetrics(mSum);
       setAuditEvents(aEvents);
       setAccessDeniedReason(null);
     } catch (err) {
       setFindings([]);
+      setAssets([]);
+      setGraphOverview(null);
       setMetrics(null);
       setAuditEvents(await auditPromise);
       setAccessDeniedReason(err instanceof Error ? err.message : "Access denied");
@@ -131,8 +147,16 @@ export function App() {
   const openFinding360 = async (id: string) => {
     if (!token) return;
     setDrawerFeedback(null);
+    setSelectedAsset(null);
     const full = await api.getFinding360(token, id);
     setSelectedFinding(full);
+  };
+
+  const openAsset360 = async (assetId: string) => {
+    if (!token) return;
+    setSelectedFinding(null);
+    const full = await api.getAsset360(token, assetId);
+    setSelectedAsset(full);
   };
 
   const handleVerify = async (id: string) => {
@@ -262,8 +286,35 @@ export function App() {
           </section>
         )}
 
+        {/* Module Workspace Switcher */}
+        {!accessDeniedReason && (
+          <nav aria-label="Command Centre Workspaces" className="mt-5 flex flex-wrap gap-2">
+            <Button
+              variant={activeTab === "findings" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setActiveTab("findings")}
+            >
+              <Layers className="h-3.5 w-3.5" /> Findings Queue & Pivot
+            </Button>
+            <Button
+              variant={activeTab === "assets" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setActiveTab("assets")}
+            >
+              <Server className="h-3.5 w-3.5" /> Asset 360° Inventory ({assets.length})
+            </Button>
+            <Button
+              variant={activeTab === "graph" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setActiveTab("graph")}
+            >
+              <Network className="h-3.5 w-3.5" /> Knowledge Graph & Weak Links
+            </Button>
+          </nav>
+        )}
+
         {/* Persistent URL-Synced Multi-Category Pivot Bar */}
-        {taxonomy && !accessDeniedReason && (
+        {taxonomy && !accessDeniedReason && activeTab === "findings" && (
           <Card className="mt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -389,6 +440,77 @@ export function App() {
               </div>
             </div>
           </Card>
+        ) : activeTab === "graph" ? (
+          <KnowledgeGraphView
+            overview={graphOverview}
+            onOpenFinding={(id) => void openFinding360(id)}
+            onOpenAsset={(assetId) => void openAsset360(assetId)}
+          />
+        ) : activeTab === "assets" ? (
+          <Card className="mt-5">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <Server className="h-4 w-4 text-emerald-400" />
+                Enterprise Asset 360° Inventory ({assets.length})
+              </h2>
+              <Button
+                variant={filters.unowned_only ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => setFilters((f) => ({ ...f, unowned_only: !f.unowned_only }))}
+              >
+                Unowned Assets Only
+              </Button>
+            </div>
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-zinc-800 text-zinc-400">
+                  <tr>
+                    <th className="py-2.5 pr-3">Max Risk</th>
+                    <th className="py-2.5 pr-3">Asset & Classification</th>
+                    <th className="py-2.5 pr-3">Business Service</th>
+                    <th className="py-2.5 pr-3">Exposure</th>
+                    <th className="py-2.5 pr-3">Resolved Owner Team</th>
+                    <th className="py-2.5">Open Findings</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800/80">
+                  {assets.map((a) => (
+                    <tr
+                      key={a.id}
+                      onClick={() => void openAsset360(a.id)}
+                      className="cursor-pointer transition-colors hover:bg-zinc-800/50"
+                    >
+                      <td className="py-3 pr-3">
+                        <Badge variant={a.max_risk_score >= 90 ? "critical" : a.max_risk_score >= 75 ? "high" : "default"}>
+                          {a.max_risk_score}
+                        </Badge>
+                      </td>
+                      <td className="py-3 pr-3">
+                        <div className="font-medium text-zinc-100">{a.name}</div>
+                        <div className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                          {a.id} · {formatSlug(a.asset_type)} · {a.data_classification}
+                        </div>
+                      </td>
+                      <td className="py-3 pr-3 text-zinc-200">{a.business_service}</td>
+                      <td className="py-3 pr-3">
+                        <Badge variant={a.internet_exposed ? "critical" : "outline"}>
+                          {a.internet_exposed ? "Internet" : "Internal"}
+                        </Badge>
+                      </td>
+                      <td className="py-3 pr-3">
+                        {a.owner_team_name ? (
+                          <span className="text-zinc-200">{a.owner_team_name}</span>
+                        ) : (
+                          <Badge variant="critical">UNOWNED</Badge>
+                        )}
+                      </td>
+                      <td className="py-3 font-mono text-zinc-200">{a.open_findings_count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
         ) : (
           <Card className="mt-5">
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
@@ -482,9 +604,16 @@ export function App() {
         finding={selectedFinding}
         actionFeedback={drawerFeedback}
         onClose={() => setSelectedFinding(null)}
+        onInspectAsset={(assetId) => void openAsset360(assetId)}
         onVerify={(id) => void handleVerify(id)}
         onCloseFinding={(id) => void handleCloseFinding(id)}
         onApprove={(aprId, dec) => void handleApprove(aprId, dec)}
+      />
+
+      <Asset360Drawer
+        asset={selectedAsset}
+        onClose={() => setSelectedAsset(null)}
+        onSelectFinding={(findingId) => void openFinding360(findingId)}
       />
     </div>
   );

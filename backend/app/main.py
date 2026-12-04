@@ -18,6 +18,7 @@ from app.core.taxonomy import (
     ThreatOrigin,
 )
 from app.findings.router import build_findings_router
+from app.graph.router import build_graph_and_assets_router
 from app.seed import seed_demo_data
 
 
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
 
     app.include_router(build_auth_router(), prefix=settings.api_prefix)
     app.include_router(build_findings_router(), prefix=settings.api_prefix)
+    app.include_router(build_graph_and_assets_router(), prefix=settings.api_prefix)
     app.include_router(build_audit_router(), prefix=settings.api_prefix)
     return app
 

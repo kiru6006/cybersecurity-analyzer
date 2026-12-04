@@ -72,4 +72,6 @@ Scope/out-of-scope · requirements with IDs · acceptance criteria · open quest
 
 ## 7. Execution status
 - **P-0 Specs:** Completed — `OPEN-DECISIONS.md` locked, ADR-001..007 authored, DOC-01..17 promoted to `DRAFT`.
-- **P-1 Foundation:** Active — FastAPI modular monolith (`tenancy`, `auth`, `rbac`, `audit`, `findings` category preview) + React 19 Command Centre shell + CI + Compose.
+- **P-1 Foundation:** Completed — FastAPI modular monolith (`tenancy`, `auth`, `rbac`, `audit`, `findings`) + React 19 Command Centre shell + CI + Compose.
+- **P-2 Graph & 360°:** Completed — `GraphRepository` (`graph_nodes`/`graph_edges`), `002_p2_graph_rls.sql`, `Asset 360°` API/drawer, multi-hop blast-radius subgraph, Weak-Link choke-point ROI engine, and interactive SVG Knowledge Graph Explorer (`Finding 360° ↔ Asset 360°` ≤2 clicks).
+- **Next (`P-3` Connectors):** Wazuh webhook, Trivy SCA/container JSON, Prowler OCSF ingestion, normaliser, and fingerprint deduplication.

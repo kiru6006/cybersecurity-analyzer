@@ -1,30 +1,8 @@
-import os
-from pathlib import Path
-
-import pytest
 from fastapi.testclient import TestClient
 
-TEST_DB_PATH = Path("/tmp/test_cybersentinel_p1.db")
-os.environ["CS_DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"
-
-from app.audit.service import AuditEvent  # noqa: E402
-from app.core.db import Base, SessionLocal, engine  # noqa: E402
-from app.main import app  # noqa: E402
-from app.seed import seed_demo_data  # noqa: E402
-
-
-@pytest.fixture(autouse=True)
-def reset_db():
-    engine.dispose()
-    if TEST_DB_PATH.exists():
-        TEST_DB_PATH.unlink()
-    Base.metadata.create_all(bind=engine)
-    with SessionLocal() as db:
-        seed_demo_data(db)
-    yield
-    engine.dispose()
-    if TEST_DB_PATH.exists():
-        TEST_DB_PATH.unlink()
+from app.audit.service import AuditEvent
+from app.core.db import SessionLocal
+from app.main import app
 
 
 def _login(client: TestClient, user_id: str) -> dict[str, str]:

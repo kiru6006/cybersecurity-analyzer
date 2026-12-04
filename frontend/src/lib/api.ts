@@ -112,6 +112,87 @@ export interface AuditVerifyResult {
   broken_at_seq: number | null;
 }
 
+export interface GraphNodeRecord {
+  id: string;
+  node_type: "finding" | "asset" | "service" | "team" | string;
+  ref_id: string | null;
+  label: string;
+  criticality: "critical" | "high" | "medium" | "low";
+  metadata: Record<string, unknown>;
+}
+
+export interface GraphEdgeRecord {
+  id: string;
+  source_id: string;
+  target_id: string;
+  edge_type: string;
+  provenance_source: string;
+  evidence_id: string | null;
+  confidence: number;
+}
+
+export interface SubgraphPayload {
+  root_id: string;
+  max_hops: number;
+  nodes: GraphNodeRecord[];
+  edges: GraphEdgeRecord[];
+  owner_paths: string[];
+  blast_radius_services: string[];
+}
+
+export interface AssetSummaryRecord {
+  id: string;
+  tenant_id: string;
+  name: string;
+  asset_type: string;
+  business_service: string;
+  business_unit_id: string;
+  business_unit_name: string;
+  criticality_tier: string;
+  owner_team_id: string | null;
+  owner_team_name: string | null;
+  owner_resolution_source: string;
+  environment: string;
+  internet_exposed: boolean;
+  data_classification: string;
+  open_findings_count: number;
+  max_risk_score: number;
+}
+
+export interface Asset360Record extends AssetSummaryRecord {
+  findings: Array<{
+    id: string;
+    title: string;
+    primary_domain: string;
+    issue_type: string;
+    business_impact: "critical" | "high" | "medium" | "low";
+    risk_score: number;
+    lifecycle_stage: string;
+    verified_rescan: boolean;
+  }>;
+  compliance_controls: string[];
+  subgraph: SubgraphPayload;
+}
+
+export interface WeakLinkRecord {
+  asset_id: string;
+  asset_name: string;
+  business_service: string;
+  internet_exposed: boolean;
+  open_findings_count: number;
+  max_risk_score: number;
+  collapsed_attack_paths: number;
+  impacted_services: string[];
+  headline: string;
+}
+
+export interface GraphOverviewPayload {
+  tenant_id: string;
+  nodes: GraphNodeRecord[];
+  edges: GraphEdgeRecord[];
+  weak_links: WeakLinkRecord[];
+}
+
 const API_BASE = "/api/v1";
 
 async function apiRequest<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
@@ -156,4 +237,10 @@ export const api = {
   listAuditEvents: (token: string) => apiRequest<AuditEventRecord[]>("/audit/events", token),
   verifyAuditChain: (token: string) =>
     apiRequest<AuditVerifyResult>("/audit/verify", token, { method: "POST" }),
+  listAssets: (token: string, unownedOnly = false) =>
+    apiRequest<AssetSummaryRecord[]>(`/assets${unownedOnly ? "?unowned_only=true" : ""}`, token),
+  getAsset360: (token: string, assetId: string) => apiRequest<Asset360Record>(`/assets/${assetId}`, token),
+  getFindingGraph: (token: string, findingId: string, maxHops = 3) =>
+    apiRequest<SubgraphPayload>(`/findings/${findingId}/graph?max_hops=${maxHops}`, token),
+  getGraphOverview: (token: string) => apiRequest<GraphOverviewPayload>("/graph/overview", token),
 };

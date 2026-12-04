@@ -9,6 +9,7 @@ interface Finding360DrawerProps {
   finding: FindingRecord | null;
   actionFeedback: string | null;
   onClose: () => void;
+  onInspectAsset: (assetId: string) => void;
   onVerify: (findingId: string) => void;
   onCloseFinding: (findingId: string) => void;
   onApprove: (approvalId: string, decision: "APPROVED" | "REJECTED") => void;
@@ -18,6 +19,7 @@ export function Finding360Drawer({
   finding,
   actionFeedback,
   onClose,
+  onInspectAsset,
   onVerify,
   onCloseFinding,
   onApprove,
@@ -134,10 +136,15 @@ export function Finding360Drawer({
               ))}
             </ol>
             {finding.asset && (
-              <p className="mt-2 border-t border-zinc-800 pt-2 text-xs text-zinc-400">
-                Asset: <strong className="text-zinc-200">{finding.asset.name}</strong> (
-                {finding.asset.data_classification})
-              </p>
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-zinc-800 pt-2 text-xs text-zinc-400">
+                <span>
+                  Asset: <strong className="text-zinc-200">{finding.asset.name}</strong> (
+                  {finding.asset.data_classification})
+                </span>
+                <Button variant="secondary" size="sm" onClick={() => onInspectAsset(finding.asset_id)}>
+                  Asset 360°
+                </Button>
+              </div>
             )}
           </div>
 
