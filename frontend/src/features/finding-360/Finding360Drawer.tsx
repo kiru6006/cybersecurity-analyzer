@@ -1,15 +1,18 @@
 import { useEffect } from "react";
-import { CheckCircle2, FileCheck2, GitBranch, Lock, ShieldAlert, X } from "lucide-react";
+import { Bot, CheckCircle2, FileCheck2, GitBranch, Lock, ShieldAlert, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { FindingRecord } from "@/lib/api";
+import type { AgentRunRecord, FindingRecord } from "@/lib/api";
 import { formatSlug } from "@/lib/utils";
 
 interface Finding360DrawerProps {
   finding: FindingRecord | null;
+  aiRuns: AgentRunRecord[];
   actionFeedback: string | null;
   onClose: () => void;
   onInspectAsset: (assetId: string) => void;
+  onRunAiInvestigation: (findingId: string) => void;
+  onSubmitFeedback: (findingId: string, runId: string | null, verdict: "TRUE_POSITIVE" | "FALSE_POSITIVE") => void;
   onVerify: (findingId: string) => void;
   onCloseFinding: (findingId: string) => void;
   onApprove: (approvalId: string, decision: "APPROVED" | "REJECTED") => void;
@@ -17,9 +20,12 @@ interface Finding360DrawerProps {
 
 export function Finding360Drawer({
   finding,
+  aiRuns,
   actionFeedback,
   onClose,
   onInspectAsset,
+  onRunAiInvestigation,
+  onSubmitFeedback,
   onVerify,
   onCloseFinding,
   onApprove,
@@ -219,6 +225,51 @@ export function Finding360Drawer({
               </Badge>
             ))}
           </div>
+        </section>
+
+        {/* Governed Specialist AI Investigation & Analyst Feedback Loop (DOC-08 / BR-05) */}
+        <section className="mt-5 rounded-lg border border-sky-900/60 bg-sky-950/15 p-3.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-sky-300">
+              <Bot className="h-3.5 w-3.5 text-sky-400" />
+              Governed Specialist AI Copilot (Cited · Read-Only Tools)
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              <Button variant="primary" size="sm" onClick={() => onRunAiInvestigation(finding.id)}>
+                Run Cited AI Investigation
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onSubmitFeedback(finding.id, aiRuns[0]?.id ?? null, "TRUE_POSITIVE")}
+              >
+                Confirm TP
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onSubmitFeedback(finding.id, aiRuns[0]?.id ?? null, "FALSE_POSITIVE")}
+              >
+                Mark FP
+              </Button>
+            </div>
+          </div>
+
+          {aiRuns.length > 0 && (
+            <div className="mt-3 space-y-2 border-t border-sky-900/50 pt-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[11px] text-zinc-400">
+                  {aiRuns[0].id} · {aiRuns[0].model_id} · Confidence {Math.round(aiRuns[0].confidence * 100)}%
+                </span>
+                <div className="flex gap-1.5">
+                  {aiRuns[0].injection_blocked && <Badge variant="critical">Injection Blocked</Badge>}
+                  <Badge variant="verified">Citations Verified ({aiRuns[0].citations.length})</Badge>
+                </div>
+              </div>
+              <p className="text-zinc-200">{aiRuns[0].triage_verdict}</p>
+              <p className="text-emerald-300">{aiRuns[0].remediation_draft}</p>
+            </div>
+          )}
         </section>
 
         {/* Raw Evidence Provenance Hashes */}

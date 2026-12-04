@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.ai_agents.router import build_ai_router
 from app.audit.router import build_audit_router
 from app.auth.security import build_auth_router
 from app.connectors.router import build_connectors_router
@@ -66,6 +67,7 @@ def create_app() -> FastAPI:
     app.include_router(build_connectors_router(), prefix=settings.api_prefix)
     app.include_router(build_threat_intel_router(), prefix=settings.api_prefix)
     app.include_router(build_remediation_router(), prefix=settings.api_prefix)
+    app.include_router(build_ai_router(), prefix=settings.api_prefix)
     app.include_router(build_audit_router(), prefix=settings.api_prefix)
     return app
 

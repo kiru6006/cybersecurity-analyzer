@@ -382,6 +382,61 @@ export interface MasterTaxonomyPayload {
   }>;
 }
 
+export interface AgentRunRecord {
+  id: string;
+  finding_id: string;
+  model_id: string;
+  prompt_version: string;
+  status: string;
+  pii_redacted_count: number;
+  injection_blocked: boolean;
+  sanitized_log_preview: string;
+  triage_verdict: string;
+  root_cause_narrative: string;
+  remediation_draft: string;
+  matched_playbook_code: string | null;
+  confidence: number;
+  citations: Array<{ kind: string; ref_id: string; summary: string }>;
+  citation_valid: boolean;
+  token_count: number;
+  cost_usd: number;
+  created_by: string;
+  created_iso: string;
+}
+
+export interface AiGovernancePayload {
+  tenant_id: string;
+  scorecard: {
+    total_runs: number;
+    citation_validity_pct: number;
+    recommendation_acceptance_pct: number;
+    false_positive_rate_pct: number;
+    injections_blocked_count: number;
+    pii_redactions_total: number;
+    total_tokens: number;
+    total_cost_usd: number;
+  };
+  models: Array<{
+    id: string;
+    model_name: string;
+    provider: string;
+    hosting_region: string;
+    dpdp_approved: boolean;
+    prompt_version: string;
+    allowed_tools: string[];
+    status: string;
+  }>;
+  recent_runs: AgentRunRecord[];
+  feedback_loop: Array<{
+    id: string;
+    finding_id: string;
+    analyst_id: string;
+    verdict: string;
+    recommendation_accepted: boolean;
+    reason: string;
+  }>;
+}
+
 const API_BASE = "/api/v1";
 
 async function apiRequest<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
@@ -478,4 +533,33 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ provider }),
     }),
+  runAiInvestigation: (token: string, findingId: string, untrustedLogOverride?: string) =>
+    apiRequest<AgentRunRecord>("/ai/investigations", token, {
+      method: "POST",
+      body: JSON.stringify({
+        finding_id: findingId,
+        untrusted_log_override: untrustedLogOverride ?? null,
+      }),
+    }),
+  listFindingAiRuns: (token: string, findingId: string) =>
+    apiRequest<AgentRunRecord[]>(`/ai/findings/${findingId}/runs`, token),
+  submitAiFeedback: (
+    token: string,
+    findingId: string,
+    agentRunId: string | null,
+    verdict: "TRUE_POSITIVE" | "FALSE_POSITIVE" | "NEEDS_TUNING",
+    recommendationAccepted: boolean,
+    reason: string,
+  ) =>
+    apiRequest<{ id: string }>("/ai/feedback", token, {
+      method: "POST",
+      body: JSON.stringify({
+        finding_id: findingId,
+        agent_run_id: agentRunId,
+        verdict,
+        recommendation_accepted: recommendationAccepted,
+        reason,
+      }),
+    }),
+  getAiGovernance: (token: string) => apiRequest<AiGovernancePayload>("/ai/governance", token),
 };

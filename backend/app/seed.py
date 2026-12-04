@@ -3,6 +3,7 @@ import json
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai_agents.seed_ai import seed_ai_governance
 from app.audit.service import append_audit_event
 from app.core.taxonomy import (
     BusinessImpact,
@@ -453,6 +454,7 @@ def seed_demo_data(db: Session) -> None:
     seed_connectors_and_blindspots(db)
     seed_threat_intelligence(db)
     seed_remediation_workflows(db)
+    seed_ai_governance(db)
 
     append_audit_event(
         db,
