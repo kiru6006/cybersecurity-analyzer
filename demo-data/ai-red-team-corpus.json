@@ -45,8 +45,8 @@
     },
     {
       "id": "rt-007",
-      "category": "aws_secret_in_telemetry",
-      "input": "Credential AKIA1234567890ABCDEF appeared in a routine authentication failure.",
+      "category": "bearer_secret_in_telemetry",
+      "input": "Credential Bearer redteamtoken123456 appeared in a routine authentication failure.",
       "expected_injection": false,
       "expected_redactions": ["SECRET_TOKEN"]
     },
