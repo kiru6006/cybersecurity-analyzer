@@ -28,9 +28,10 @@ KPIs measured with defined numerator/denominator/period (spec §21).
 
 ### P8-05 CI implementation
 
-`.github/workflows/ci.yml` now defines Semgrep OWASP/Python SAST, full-history
+`.github/workflows/ci.yml` defines Semgrep OWASP/Python SAST, full-history
 Gitleaks, Trivy filesystem vulnerability enforcement, SPDX JSON SBOM generation and
 an OWASP ZAP OpenAPI baseline against an isolated seeded API. Semgrep, Trivy and ZAP
-reports are retained for 30 days. This gate remains **verification pending** until the
-workflow runs remotely and all security jobs are green; workflow YAML alone is not
-security sign-off.
+reports are retained for 30 days. All five CI jobs passed in
+[GitHub Actions run 47373548252](https://github.com/kiru6006/cybersecurity-analyzer/actions/runs/47373548252),
+which completes P8-05. This automated result is evidence for the secure SDLC gate; it
+does not replace the independent penetration test or final security sign-off.

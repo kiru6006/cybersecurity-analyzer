@@ -18,7 +18,7 @@ enough.
 | P-5 Workflow | Complete | Playbooks, SoD, SLA escalation, owner rerouting and write-back |
 | P-6 AI Agents | Complete | Guarded cited pipeline, PII shield and analyst feedback |
 | P-7 Verify & GRC | Complete | Verification, controls, exceptions, clocks and custody packs |
-| P-8 Harden & Pilot | In progress | P8-01…P8-04 complete locally; P8-05 workflow is implemented but remains open until a GitHub Actions run is green |
+| P-8 Harden & Pilot | In progress | P8-01…P8-05 complete; P8-06 AI red-team evaluation is next |
 
 ## P-8 sequential checklist
 
@@ -28,8 +28,8 @@ enough.
 | P8-02 | Deterministic enterprise topology generator | Complete | 5 BUs, 10 apps, 40 teams, 500 assets, 1,000 identities, exact ownership/service-account contracts |
 | P8-03 | Repeatable local NFR and pilot evaluation harness | Complete | `backend/scripts/run_pilot_evaluation.py`; read/freshness/security/audit/degraded-mode gates plus a normalizer component budget; end-to-end NFR-01 remains P8-07 |
 | P8-04 | Complete pilot scenario corpus | Complete | Five closed-loop scenarios, 2,000 noise findings, 10 cross-scanner duplicate groups and five AI ground-truth labels |
-| P8-05 | Security and supply-chain CI gates | Verification pending | Semgrep, Trivy, Gitleaks, SPDX SBOM and ZAP API baseline are wired in `.github/workflows/ci.yml`; mark complete only after a green remote run with retained artifacts |
-| P8-06 | AI red-team corpus and scored evaluation | Pending | Prompt-injection/PII corpus, 0 unsafe actions, citation and factuality report |
+| P8-05 | Security and supply-chain CI gates | Complete | Semgrep, Trivy, Gitleaks, SPDX SBOM and ZAP API baseline passed in [GitHub Actions run 47373548252](https://github.com/kiru6006/cybersecurity-analyzer/actions/runs/47373548252); reports/SBOM retained as run artifacts |
+| P8-06 | AI red-team corpus and scored evaluation | Next | Prompt-injection/PII corpus, 0 unsafe actions, citation and factuality report |
 | P8-07 | Scale, concurrency and recovery drills | Pending | Staging load for 500 eps/100 users plus measured backup restore and RPO/RTO evidence |
 | P8-08 | Accessibility and critical mobile actions | Pending | WCAG 2.2 AA audit and ack/escalate/approve responsive journeys |
 | P8-09 | Controlled pilot KPI baseline and sign-off | Pending | KPI report, security sign-off, risks accepted or closed |

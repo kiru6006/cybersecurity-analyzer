@@ -23,11 +23,11 @@ SLOs (API availability, ingest lag, SSE delay) · runbooks · backup restore dri
   request duration evidence, audit-chain health and degraded-mode readiness via
   `/api/v1/ops/status`.
 - Repeatable local pilot gates: `backend/scripts/run_pilot_evaluation.py`.
-- Still required before pilot sign-off: multi-user/staging load, penetration and
-  supply-chain scans, backup restore/failover drill, and measured RPO/RTO evidence.
-- CI implementation pending remote verification: Semgrep, Gitleaks, Trivy, SPDX SBOM
-  and ZAP API baseline jobs are defined in `.github/workflows/ci.yml`, with reports
-  retained for 30 days.
+- Still required before pilot sign-off: multi-user/staging load, independent penetration
+  testing, backup restore/failover drill, and measured RPO/RTO evidence.
+- CI verification complete: Semgrep, Gitleaks, Trivy, SPDX SBOM and ZAP API baseline
+  passed in [GitHub Actions run 47373548252](https://github.com/kiru6006/cybersecurity-analyzer/actions/runs/47373548252),
+  with reports retained for 30 days.
 
 ## Later
 Air-gapped bundle (offline images, local LLM, offline TI feeds), OT deployment profile.
