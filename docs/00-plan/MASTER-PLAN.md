@@ -1,14 +1,14 @@
 # Master Plan & Approach — CyberSentinel AI
 
-Status: PLAN · Owner: Principal Architect · Baseline: `4.md` + `3.md` (category-first) + gap closure from `2.md`
+Status: DRAFT · Owner: Principal Architect · Baseline: `4.md` + `3.md` (category-first) + gap closure from `2.md`
 
 ## 1. Analysis summary of source docs
 - **Agreement across all sources:** entity-centric *ownership–evidence graph first, AI second*; closed loop to *verified* closure; specialist agents with human approval gates; integrate scanners, never rebuild; OCSF normalisation; contextual risk (KEV/EPSS/business criticality > CVSS).
-- **Conflicts found (need decision → OPEN-DECISIONS.md):**
-  1. Frontend: `cyber-spec`/`1.md`/`4.md` say Angular; `cyber-brd` section 5 says React; org standard is **React 19 + TS + Tailwind + shadcn/ui**.
-  2. Event store: OpenSearch (spec) vs Postgres-only for PoC.
-  3. Graph: Neo4j day 1 (brd) vs "when required" (spec).
-  4. Streaming bus: Kafka/Redpanda vs NATS vs none in PoC.
+- **Resolved conflicts (locked in `OPEN-DECISIONS.md` & ADR-001..007):**
+  1. Frontend locked to **React 19 + TypeScript + Vite + Tailwind CSS + shadcn/ui** (ADR-001).
+  2. Event store locked to **PostgreSQL + S3/MinIO raw payloads** in PoC, OpenSearch at scale (ADR-003).
+  3. Graph locked to **PostgreSQL relational graph behind `GraphRepository`**, Neo4j on >200 ms 4-hop trigger (ADR-002).
+  4. Event bus locked to **Redis Streams** with idempotency keys in PoC, Redpanda at scale (ADR-004).
 - **Duplicates:** `3.md` ≡ `categories.md` (byte-identical) — keep one as source.
 - **Gaps (2.md):** multi-tenancy, DPDP/residency, NFR numbers, HA/DR, streaming guarantees, chain of custody, AI self-governance, playbook lifecycle, FP feedback loop, mobile on-call → tracked in `GAP-CLOSURE.md`.
 
@@ -58,7 +58,7 @@ cybersecurity-analyzer/
 │   └── app/{core,tenancy,auth,assets,findings,graph,connectors,normalize,
 │            enrich,risk,ownership,workflow,remediation,verification,
 │            governance,evidence,ai_agents,audit,api}
-├── frontend/                React 19 + TS + Vite + Tailwind + shadcn/ui (pending D-01)
+├── frontend/                React 19 + TS + Vite + Tailwind + shadcn/ui (ADR-001)
 │   └── src/{app,features/{command-center,finding-360,asset-360,graph,
 │            exposures,remediation,threat-intel,governance,admin},components,lib}
 ├── connectors/              scanner adapters + fixtures
@@ -70,5 +70,6 @@ cybersecurity-analyzer/
 ## 6. Definition of done (per doc → DRAFT)
 Scope/out-of-scope · requirements with IDs · acceptance criteria · open questions · traceability to `4.md` sections.
 
-## 7. Next step
-Review `OPEN-DECISIONS.md`. On confirmation: promote docs PLAN → DRAFT, then scaffold P-1.
+## 7. Execution status
+- **P-0 Specs:** Completed — `OPEN-DECISIONS.md` locked, ADR-001..007 authored, DOC-01..17 promoted to `DRAFT`.
+- **P-1 Foundation:** Active — FastAPI modular monolith (`tenancy`, `auth`, `rbac`, `audit`, `findings` category preview) + React 19 Command Centre shell + CI + Compose.

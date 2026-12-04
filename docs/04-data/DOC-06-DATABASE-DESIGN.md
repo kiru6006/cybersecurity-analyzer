@@ -1,6 +1,6 @@
 # DOC-06 Database & Data Design
 
-Status: PLAN · Owner: Sr Data Architect · Source: `cyber-spec.md` §11, §19, `3.md` §4, `cyber-brd.md` Layer 1
+Status: DRAFT · Owner: Sr Data Architect · Trace: `cyber-spec.md` §11, §19, `3.md` §4, ADR-002, ADR-005
 
 ## 1. Stores
 | Store | Holds | Notes |
@@ -39,5 +39,11 @@ Append-only `custody_events(evidence_id, action, actor, at, prev_hash, hash)`; h
 ## 7. Retention & privacy
 Configurable per tenant; PII columns tagged (data catalogue) for redaction + DSR erasure; default raw evidence 1y, audit 7y (RBI-style, confirm).
 
-## To complete for DRAFT
-ERD · OCSF class mapping table · partitioning strategy · data dictionary · lineage diagram.
+## 8. RLS Policy & Partitioning Baseline
+```sql
+ALTER TABLE findings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE findings FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON findings
+  USING (tenant_id = current_setting('app.tenant_id')::uuid);
+```
+`audit_log` and `finding_occurrences` partition monthly by `created_at` once row count > 10M. OCSF `class_uid` values: `2002` (Vulnerability), `2003` (Compliance), `2004` (Detection), `2005` (Incident).

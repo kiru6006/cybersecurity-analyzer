@@ -1,6 +1,6 @@
 # DOC-09 Scanner & Enterprise Connectors
 
-Status: PLAN · Owner: Sr Python Engineer · Source: `cyber-spec.md` §6, §16–17, `3.md` §2.5
+Status: DRAFT · Owner: Sr Python Engineer · Trace: `cyber-spec.md` §6, §16–17, `3.md` §2.5, ADR-004
 
 ## Connector contract
 `Connector{ id, kind[pull|push|file], auth(vault ref), scope, schedule, fetch(), map_to_ocsf(), write_back?() , health() }`. Each connector ships fixtures + mapping tests.
@@ -23,5 +23,6 @@ Semgrep, ZAP, Gitleaks, Checkov, Zeek/Suricata, Entra/Okta, CrowdStrike/Defender
 ## Scan Intelligence Centre
 Registry · scope & schedule · coverage vs eligible assets · health · gaps (unscanned = blind spot finding) · rescan-for-verification API · scan authorisation allowlist.
 
-## To complete for DRAFT
-Field-level mapping per connector · dedup fingerprint rules · error/DLQ handling.
+## Deduplication & DLQ Rules
+- **Dedup Fingerprint:** `sha256(tenant_id | asset_canonical_id | rule_or_cve_id | location_key)`. Repeat hits increment `occurrence_count` and update `last_seen` without spawning duplicate tickets.
+- **Failure Handling:** Schema/mapping errors route raw payload + error trace to `dlq:{connector}` and increment `sync_errors` counter visible in Scan Intelligence Centre.

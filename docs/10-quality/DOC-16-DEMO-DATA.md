@@ -1,6 +1,6 @@
 # DOC-16 Demo Data — Synthetic Banking Enterprise
 
-Status: PLAN · Owner: Sr Data Architect + Cyber Expert
+Status: DRAFT · Owner: Sr Data Architect + Cyber Expert · Trace: `cyber-spec.md` §15, `4.md` §16
 
 ## Shape
 5 BUs (Retail, Corporate, Payments, Treasury, Shared IT) · 10 applications (Net banking, Mobile API, UPI switch, Card mgmt, Core banking adapter, Loan origination, CRM, HRMS, Data lake, Internal portal) · 500 assets · 1,000 identities (incl. 120 service accounts) · 40 teams · repos with CODEOWNERS · AWS-style cloud account.

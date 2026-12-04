@@ -4,7 +4,7 @@
 > Not a dashboard. A closed-loop decision engine:
 > **Signal → Classify → Evidence → Root cause → Owner → Fix → Approve → Verify → Prevent.**
 
-Status: **PLANNING — awaiting stakeholder confirmation** (see [00-plan/OPEN-DECISIONS.md](00-plan/OPEN-DECISIONS.md)).
+Status: **ACTIVE — Phase 0 (DRAFT specs) & Phase 1 (Foundation) executing** (see [00-plan/OPEN-DECISIONS.md](00-plan/OPEN-DECISIONS.md)).
 
 ## Source inputs (repo root, kept unchanged)
 | File | Content | Used for |
@@ -34,7 +34,7 @@ docs/
 ├── 03-architecture/                  ← Sr Enterprise / Principal Architect
 │   ├── DOC-05-SYSTEM-ARCHITECTURE.md
 │   ├── DOC-07-API-CONTRACTS.md
-│   └── adr/ADR-000-template.md
+│   └── adr/ADR-000..007.md           locked architecture decisions
 ├── 04-data/                          ← Sr Data Architect
 │   └── DOC-06-DATABASE-DESIGN.md       Postgres + graph + OCSF + lineage
 ├── 05-ai/                            ← Sr Python / AI
@@ -62,4 +62,4 @@ docs/
 1. `00-plan/MASTER-PLAN.md` → 2. `00-plan/OPEN-DECISIONS.md` → 3. DOC-01 → DOC-03 → DOC-05 → DOC-06 → rest.
 
 ## Document status legend
-`PLAN` = outline + decisions + acceptance criteria (current) · `DRAFT` = full spec · `APPROVED` = baselined.
+`PLAN` = outline · `DRAFT` = baseline spec ready for build (current) · `APPROVED` = verified in pilot.

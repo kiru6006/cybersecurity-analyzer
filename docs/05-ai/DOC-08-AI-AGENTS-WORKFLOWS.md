@@ -1,6 +1,6 @@
 # DOC-08 AI Agents & Workflows
 
-Status: PLAN · Owner: Sr Python / AI Engineer · Source: `cyber-spec.md` §12, `4.md` §9, `cyber-brd.md` Layer 3
+Status: DRAFT · Owner: Sr Python / AI Engineer · Trace: `cyber-spec.md` §12, `4.md` §9, ADR-006
 
 ## Principle
 Deterministic services first; LLM only where evidence-grounded reasoning adds value. Agents are scoped, permissioned, measured.
@@ -38,5 +38,6 @@ Model registry · prompt versioning · eval datasets (labelled demo scenarios) �
 ## FP feedback loop
 Analyst verdict (TP/FP/benign + reason) → stored → weekly report → rule tuning suggestions + few-shot updates; target FP rate −30% over pilot.
 
-## To complete for DRAFT
-Tool specs per agent · prompt templates · eval set design · LangGraph state schema.
+## LangGraph State & Read-Only Tool Allowlist
+- `InvestigationState`: `{tenant_id, finding_id, untrusted_evidence[], graph_subgraph, candidate_causes[], plan_draft, citations[], approval_status, audit_run_id}`.
+- Allowed read-only tools: `get_finding_context`, `traverse_ownership_path`, `query_kev_epss`, `search_approved_playbooks`. Zero write tools exposed to LLM context; execution occurs strictly post-`approval.decided` in deterministic Python worker.

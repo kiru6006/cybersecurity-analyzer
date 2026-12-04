@@ -1,6 +1,6 @@
 # DOC-07 API & Event Contracts
 
-Status: PLAN · Owner: Principal Architect + Sr Python
+Status: DRAFT · Owner: Principal Architect + Sr Python · Trace: `cyber-spec.md` §18, ADR-005
 
 ## Conventions
 REST, OpenAPI 3.1 generated from FastAPI; `/api/v1`; cursor pagination; RFC 9457 problem+json errors; tenant from token (never from path); idempotency-key header on POST; ETag optimistic locking on finding updates. SSE `/api/v1/stream` for live updates.
@@ -26,5 +26,7 @@ REST, OpenAPI 3.1 generated from FastAPI; `/api/v1`; cursor pagination; RFC 9457
 ## Domain events (bus)
 `finding.created|updated|correlated`, `owner.resolved|unresolved`, `risk.scored`, `remediation.planned`, `approval.requested|decided`, `sla.breaching|breached`, `verification.passed|failed`, `finding.closed|reopened`. Envelope: `{event_id, tenant_id, type, version, occurred_at, subject_id, payload, trace_id}`.
 
-## To complete for DRAFT
-Full OpenAPI schemas · error catalogue · webhook signing spec · versioning policy.
+## Auth, Webhook Signing & Error Contract
+- **P-1 Auth & Tenancy Endpoints:** `POST /api/v1/auth/token` (dev/OIDC exchange), `GET /api/v1/auth/me`, `GET /api/v1/tenants/current`, `GET /api/v1/audit/events`, `POST /api/v1/audit/verify`.
+- **Webhook Integrity:** `X-CyberSentinel-Signature: sha256=<hmac>` + `X-CyberSentinel-Timestamp` (±300 s replay window).
+- **Problem Details (RFC 9457):** `{type, title, status, detail, instance, trace_id}`. Cross-tenant resource probes return `404 Not Found` (preventing enumeration) while writing a `SECURITY_DENY` audit record.

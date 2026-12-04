@@ -1,6 +1,6 @@
 # DOC-12 UI/UX Screens & Navigation
 
-Status: PLAN · Owner: Sr UX Designer · Source: `cyber-spec.md` §8–11, `3.md` §3, `4.md` §8
+Status: DRAFT · Owner: Sr UX Designer · Trace: `cyber-spec.md` §8–11, `3.md` §3, `4.md` §8, ADR-001
 
 ## UX principles
 1. Decision, not metric: every high-priority card shows *Problem → Evidence → Root cause → Fix → Owner → Impact of fix → Confidence*.
@@ -26,5 +26,7 @@ Executive Command Centre · Cyber Defence (SOC queue, incidents) · Asset Intell
 ## Later
 Hunting workspace, simulation/tabletop, FinOps, mobile on-call (ack/escalate/approve with step-up MFA), localisation.
 
-## Deliverables for DRAFT
-User journeys per persona (5 use cases from spec §15) · wireframes · design tokens · component inventory · empty/error/loading states.
+## Design System & Interaction States
+- **Palette & Tokens:** Slate/zinc command surface, semantic severity badges (`critical`, `high`, `medium`, `low` with text + icon, never colour-only), monospace for hashes/CVEs/ATT&CK IDs.
+- **3-Pane Layout:** Left navigation + Role Switcher · Centre Category Pivot Bar (9 axes synced to URL query params) + Workspace Table/Cards · Right Slide-Over Drawer for Finding 360° & Approval Gates.
+- **Mandatory States:** Skeleton loading, explicit empty-filter reset CTA, offline/SSE-reconnecting banner, and denied-permission explanation card (e.g. `platform_admin` finding isolation).

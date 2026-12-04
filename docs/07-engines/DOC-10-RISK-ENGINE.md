@@ -1,6 +1,6 @@
 # DOC-10 Contextual Risk Engine
 
-Status: PLAN · Owner: Sr Cybersecurity Expert · Source: `cyber-spec.md` §13, `4.md` §10
+Status: DRAFT · Owner: Sr Cybersecurity Expert · Trace: `cyber-spec.md` §13, `4.md` §10
 
 ## Model (configurable weights per tenant/domain)
 $$
@@ -25,5 +25,7 @@ In KEV + exposed · confirmed incident · crown-jewel service · regulatory trig
 ## Later (P2)
 Predictive risk, weak-link analysis ("fix X → N attack paths collapse"), SOC capacity forecast.
 
-## To complete for DRAFT
-Factor normalisation functions · calibration on demo data · unit-test vectors.
+## Factor Normalisation & Calibration Vectors
+- `f_severity = cvss_base / 10.0`; `f_exploit = max(epss, 1.0 if in_kev else 0.0)`; `f_exposure = 1.0` (internet), `0.5` (DMZ/VPC), `0.15` (isolated); `f_crit = {tier_0:1.0, tier_1:0.75, tier_2:0.4, tier_3:0.15}`.
+- **Reference Vector (Hero Demo — Public Payment Bucket):** `in_kev=false, exposure=1.0, tier_0=1.0, data=payment(1.0)` + crown-jewel override → **Score 95 (`CRITICAL`)**, SLA 24h.
+- **Internal Dev Dependency CVE (non-KEV, EPSS 0.02, tier_3):** → **Score 21 (`LOW`)**, SLA 90d.

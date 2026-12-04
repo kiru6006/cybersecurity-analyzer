@@ -1,6 +1,6 @@
 # DOC-05 System Architecture
 
-Status: PLAN · Owner: Principal / Enterprise Architect · Source: `4.md` §7, `cyber-spec.md` §7, §18, `cyber-brd.md` §2,5
+Status: DRAFT · Owner: Principal / Enterprise Architect · Trace: `4.md` §7, `cyber-spec.md` §7, §18, ADR-001..007
 
 ## 1. Layers
 ```mermaid
@@ -24,7 +24,7 @@ tenancy · auth · assets · graph · connectors · normalize · enrich · findi
 
 Rules: modules talk via service interfaces + domain events; no cross-module table access; each module extractable.
 
-## 3. Tech stack (pending OPEN-DECISIONS)
+## 3. Tech stack (locked — ADR-001..007)
 | Concern | Choice |
 |---|---|
 | Frontend | React 19, TS, Vite, Tailwind, shadcn/ui, TanStack Query/Table, ECharts, Cytoscape.js |
@@ -44,8 +44,21 @@ Rules: modules talk via service interfaces + domain events; no cross-module tabl
 ## 5. Cross-cutting
 Tenant context middleware → RLS · OPA authz · audit interceptor on every mutating call · evidence hashing (SHA-256 + chain) · PII redaction in LLM gateway · rate limits.
 
-## 6. ADRs to write
-ADR-001 frontend · ADR-002 graph store · ADR-003 event store · ADR-004 bus · ADR-005 tenancy · ADR-006 LLM gateway · ADR-007 modular monolith boundaries.
+## 6. Locked ADRs & Sequence Flows
+See `docs/03-architecture/adr/ADR-001..007.md`.
 
-## To complete for DRAFT
-C4 L1–L3 diagrams · sequence diagrams (ingest, approve, verify) · deployment view.
+```mermaid
+sequenceDiagram
+  participant Src as Scanner/SIEM
+  participant API as FastAPI Ingest
+  participant Graph as Ownership Graph (PG RLS)
+  participant AI as LangGraph Agent
+  participant User as Accountable Owner
+  Src->>API: Webhook / Scan JSON (HMAC)
+  API->>Graph: Normalize OCSF + Resolve RACI + Score Risk
+  API->>AI: Trigger Root-Cause + Remediation Plan
+  AI->>Graph: Read-only path + evidence lookup
+  AI-->>API: Cited Remediation Plan (PENDING_APPROVAL)
+  User->>API: POST /approvals/{id}:decide (SoD verified + MFA)
+  API->>Src: Execute write-back + Trigger Verification Rescan
+```

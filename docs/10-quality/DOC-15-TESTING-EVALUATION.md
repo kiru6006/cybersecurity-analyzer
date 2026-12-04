@@ -1,6 +1,6 @@
 # DOC-15 Testing & Evaluation
 
-Status: PLAN · Owner: QA + AI Engineer
+Status: DRAFT · Owner: QA + AI Engineer · Trace: `cyber-spec.md` §21, `2.md` G-09, G-11
 
 | Layer | Tooling | Gate |
 |---|---|---|

@@ -1,6 +1,6 @@
 # DOC-17 Deployment & Operations
 
-Status: PLAN · Owner: Architect + SRE
+Status: DRAFT · Owner: Architect + SRE · Trace: `cyber-spec.md` §18, `2.md` G-04, G-17
 
 ## Environments
 local (Docker Compose) → dev → staging → pilot. India region for residency.

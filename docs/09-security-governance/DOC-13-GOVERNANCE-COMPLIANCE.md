@@ -1,6 +1,6 @@
 # DOC-13 Governance & Compliance
 
-Status: PLAN · Owner: Sr Security Engineer (GRC) · Source: `cyber-spec.md` §20, `4.md` §12
+Status: DRAFT · Owner: Sr Security Engineer (GRC) · Trace: `cyber-spec.md` §20, `4.md` §12, `2.md` G-02, G-06
 
 ## Frameworks (imported control libraries)
 NIST CSF 2.0 · ISO 27001:2022 · CIS Controls v8 · SOC 2 · **India:** DPDP Act 2023, CERT-In directions (incident reporting), RBI cyber framework, SEBI CSCRF. Applicability + timelines configured per tenant — never hardcoded.
@@ -15,5 +15,6 @@ NIST CSF 2.0 · ISO 27001:2022 · CIS Controls v8 · SOC 2 · **India:** DPDP Ac
 - DPDP: data subject request linkage, PII catalogue, cross-border transfer log.
 - Maturity scoring vs NIST CSF/CIS (P2).
 
-## To complete for DRAFT
-Control-mapping data format · exception workflow spec · evidence pack format.
+## Evidence Pack & Exception Schema
+- `RiskAcceptance`: `{id, tenant_id, finding_id, requester_id, approver_id, justification, compensating_controls[], expires_at, status}` (`approver_id != requester_id`, max 90 days before mandatory review).
+- `CustodyManifest`: JSON-LD bundle `{tenant_id, generated_at, framework, records:[{id, sha256, prev_hash}], manifest_sha256}` verifiable offline via `POST /api/v1/audit/verify`.

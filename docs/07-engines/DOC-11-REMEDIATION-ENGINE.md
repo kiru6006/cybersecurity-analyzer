@@ -1,6 +1,6 @@
 # DOC-11 Remediation, SLA & Escalation Engine
 
-Status: PLAN · Owner: Sr Python Engineer + Sr BA · Source: `cyber-spec.md` §14, `4.md` §11
+Status: DRAFT · Owner: Sr Python Engineer + Sr BA · Trace: `cyber-spec.md` §14, `4.md` §11
 
 ## Lifecycle
 New → Triaged → Assigned → In remediation → Pending verification → Closed | Accepted (exception) | Reopened.
@@ -25,5 +25,9 @@ Draft → test (simulation on demo data) → approve (SoD) → publish (versione
 ## Approval gates
 Disruptive or destructive actions require approver ≠ requester, rollback plan, change window; stored with evidence.
 
-## To complete for DRAFT
-State machine spec · SLA calendar/business-hours rules · notification templates.
+## Allowed State Transitions
+- `new → triaged → assigned → in_remediation → pending_verification → closed`
+- `assigned | in_remediation → accepted` (requires active `RiskAcceptance` with `approver_id != requester_id` and `expires_at <= +90d`)
+- `pending_verification → reopened` (on failed verification rescan)
+- `closed → reopened` (on regression detection matching fingerprint)
+- Critical/High SLAs tick 24×7 wall-clock; Medium/Low SLAs tick tenant business hours.

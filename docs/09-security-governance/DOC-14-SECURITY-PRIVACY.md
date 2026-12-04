@@ -1,6 +1,6 @@
 # DOC-14 Platform Security & Privacy
 
-Status: PLAN · Owner: Sr Security Engineer · Source: `cyber-spec.md` §20, `4.md` §12, `cyber-brd.md` guardrails
+Status: DRAFT · Owner: Sr Security Engineer · Trace: `cyber-spec.md` §20, `4.md` §12, ADR-005, ADR-006
 
 ## Controls
 | Risk | Control |

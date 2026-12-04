@@ -1,6 +1,6 @@
 # DOC-03 Security Taxonomy (Category Framework)
 
-Status: PLAN · Owner: Sr Cybersecurity Expert · Source: `3.md` (governing), `cyber-spec.md` §3–6, `cyber-brd.md`
+Status: DRAFT · Owner: Sr Cybersecurity Expert · Trace: `3.md` (governing), `cyber-spec.md` §3–6, `cyber-brd.md`
 
 ## Rule
 Every finding / asset / action carries **all 9 axes**. Taxonomies are **imported reference data** (versioned), not hardcoded.
@@ -44,5 +44,17 @@ User, Identity, Application, API, Endpoint, Network, Infrastructure, Cloud, Data
 - **App:** OWASP Top 10:2025 A01–A10, prompt injection, tool/agent abuse, data poisoning, malicious dependencies.
 - **Infra:** ransomware, lateral movement (Kerberoasting, PtH, DCSync), cloud misconfig, unpatched CVE (KEV+EPSS), CI/CD poisoning, DoS, container escape, shadow IT.
 
-## To complete for DRAFT
-Reference-data file formats (YAML/JSON) · scanner-rule → axis mapping tables · default ATT&CK mappings for Wazuh/Trivy/Prowler rules.
+## Canonical Enum & Reference Schema
+Taxonomies load from versioned YAML/JSON packs (`taxonomy_version`), keyed by slug:
+- `SecurityDomain`: `physical`, `network`, `endpoint`, `iam`, `pam`, `appsec`, `api`, `data`, `cloud`, `infra`, `container_k8s`, `devsecops`, `supply_chain`, `vuln_mgmt`, `secops`, `threat_intel`, `human`, `ai_llm`, `ot_iot`, `grc`.
+- `Surface`: `user`, `identity`, `application`, `api`, `endpoint`, `network`, `infrastructure`, `cloud`, `database`, `container`, `supply_chain`, `insider`, `ai`, `physical`, `ot_iot`.
+- `ThreatOrigin`: `external`, `internal`, `third_party`, `config_failure`, `software_weakness`, `control_failure`.
+- `IssueType`: `vulnerability`, `misconfiguration`, `security_alert`, `incident`, `control_gap`, `compliance_violation`, `threat_intel`, `risk_exception`, `security_debt`, `data_breach`.
+- `LifecycleStage`: `new`, `triaged`, `assigned`, `in_remediation`, `pending_verification`, `closed`, `accepted`, `reopened`.
+
+## Default Scanner → Axis Mapping (PoC)
+| Source | OCSF Class | Default Domain | Surface | Origin | Issue Type | Scan Category |
+|---|---|---|---|---|---|---|
+| Wazuh | 2004 Detection Finding | `secops` / `endpoint` | `endpoint` | `external` / `internal` | `security_alert` | `endpoint_monitoring` |
+| Trivy (SCA/Image) | 2002 Vulnerability Finding | `supply_chain` / `container_k8s` | `container`, `supply_chain` | `software_weakness` | `vulnerability` | `sca` / `container_scanning` |
+| Prowler | 2003 Compliance Finding | `cloud` | `cloud` | `config_failure` | `misconfiguration` | `cspm` |

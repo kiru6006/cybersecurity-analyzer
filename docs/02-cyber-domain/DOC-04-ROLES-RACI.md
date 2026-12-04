@@ -1,6 +1,6 @@
 # DOC-04 Roles, Permissions & RACI
 
-Status: PLAN · Owner: Sr Cybersecurity Expert + Sr BA · Source: `cyber-spec.md` §4, `4.md` §4, `cyber-brd.md` role tables
+Status: DRAFT · Owner: Sr Cybersecurity Expert + Sr BA · Trace: `cyber-spec.md` §4, `4.md` §4, `cyber-brd.md` role tables
 
 ## Role groups
 - **Leadership/Governance:** Board/CEO, CISO, CIO, CTO, CRO, DPO, Compliance, Legal, Internal Audit
@@ -33,5 +33,19 @@ Status: PLAN · Owner: Sr Cybersecurity Expert + Sr BA · Source: `cyber-spec.md
 ## Authorization model
 RBAC (role) + ABAC (tenant, BU, ownership edge, data class) evaluated by OPA. Separation of duties: requester ≠ approver for destructive actions and exceptions.
 
-## To complete for DRAFT
-Full permission matrix (role × resource × action) · escalation chains · OPA policy outlines.
+## Permission Matrix (Role × Resource × Action)
+| Role Slug | `findings:read` | `findings:triage` | `remediation:write` | `approval:decide` | `exception:approve` | `tenant:admin` | `audit:read` |
+|---|---|---|---|---|---|---|---|
+| `ciso` | tenant-all | — | — | high/critical | yes (SoD) | — | tenant-all |
+| `soc_analyst` | tenant-all | yes | propose | — | — | — | scoped |
+| `appsec_engineer` | app/api/supply_chain | — | owned | — | — | — | owned |
+| `cloud_devsecops` | cloud/infra/k8s | — | owned | — | — | — | owned |
+| `iam_admin` | iam/pam/user | — | owned | — | — | — | owned |
+| `grc_dpo` | tenant-all | — | controls | — | review | — | tenant-all |
+| `business_owner` | owned-services | — | — | disruptive-fix | request | — | owned |
+| `platform_admin` | **DENY** | — | — | — | — | yes | config-only |
+
+## Policy Invariants
+1. `input.user.tenant_id == resource.tenant_id` (hard deny across tenants).
+2. `platform_admin` denied `findings:*` and `evidence:*` unless break-glass session approved by `ciso` + `grc_dpo`.
+3. `approval:decide` and `exception:approve` require `input.user.id != resource.requester_id`.
