@@ -57,7 +57,8 @@ docs/
 │   ├── DOC-15-TESTING-EVALUATION.md
 │   └── DOC-16-DEMO-DATA.md             synthetic banking enterprise
 └── 11-operations/
-    └── DOC-17-DEPLOYMENT-OPERATIONS.md
+    ├── DOC-17-DEPLOYMENT-OPERATIONS.md
+    └── P8-07-STAGING-DRILL-RUNBOOK.md
 ```
 
 ## Reading order

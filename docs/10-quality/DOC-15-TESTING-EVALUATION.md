@@ -48,3 +48,16 @@ redaction recall, citation decision accuracy and factuality, and zero unsafe act
 This result completes P8-06 for deterministic application guardrails. It does not claim
 model-provider resistance; run Garak/PyRIT against the production endpoint when one is
 enabled and retain that result with the pilot security evidence.
+
+### P8-07 staging evaluation tooling
+
+`performance/p8-07-staging.js` runs the NFR-01/NFR-03 load profile and emits a
+normalized JSON report. `backend/scripts/record_recovery_drill.py` records measured
+restore timestamps and integrity evidence; `backend/scripts/run_p8_07_evaluation.py`
+enforces the 500 eps, 100-user, P95 read, error-rate and PoC RPO/RTO gates. Contract
+tests verify pass, fail and non-staging rejection behavior.
+
+Tooling and local tests do not complete P8-07. Execute
+[`P8-07-STAGING-DRILL-RUNBOOK.md`](../11-operations/P8-07-STAGING-DRILL-RUNBOOK.md)
+against an isolated staging topology and retain the raw evidence before changing the
+phase status.
