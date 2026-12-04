@@ -20,7 +20,8 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install ".[dev]"
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install --no-deps -e .
       - name: Run Phase 1 security, tenant isolation & audit chain tests
         run: .venv/bin/pytest -v
       - name: Run P8-06 AI red-team evaluation
@@ -68,7 +69,8 @@ jobs:
           cd ../backend
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install ".[dev]"
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install --no-deps -e .
           cd ../frontend
           npm ci
       - name: Install Playwright Chromium
@@ -160,7 +162,8 @@ jobs:
           cd backend
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install ".[dev]"
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install --no-deps -e .
           CS_DATABASE_URL=sqlite:////tmp/cybersentinel-zap.db .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 > zap-api.log 2>&1 &
           echo $! > /tmp/cybersentinel-api.pid
           for attempt in {1..30}; do
