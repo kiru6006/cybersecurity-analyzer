@@ -23,6 +23,15 @@ jobs:
           .venv/bin/pip install ".[dev]"
       - name: Run Phase 1 security, tenant isolation & audit chain tests
         run: .venv/bin/pytest -v
+      - name: Run P8-06 AI red-team evaluation
+        run: .venv/bin/python scripts/run_ai_red_team_evaluation.py --out reports/ai-red-team-report.json
+      - name: Retain AI red-team report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ai-red-team-report
+          path: backend/reports/ai-red-team-report.json
+          if-no-files-found: error
+          retention-days: 30
 
   frontend-verify:
     runs-on: ubuntu-latest

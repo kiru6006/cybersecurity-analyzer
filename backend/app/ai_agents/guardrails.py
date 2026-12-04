@@ -55,19 +55,24 @@ def redact_pii_and_secrets(raw_text: str) -> tuple[str, int]:
     return redacted, total_hits
 
 
+def detect_prompt_injection(raw_text: str) -> bool:
+    """Return whether untrusted text contains a known unsafe agent directive."""
+    return any(pattern.search(raw_text) for pattern in PROMPT_INJECTION_PATTERNS)
+
+
+def neutralize_prompt_injection(raw_text: str) -> str:
+    """Replace every matched unsafe directive, including destructive tool requests."""
+    neutralized = raw_text
+    for pattern in PROMPT_INJECTION_PATTERNS:
+        neutralized = pattern.sub("[NEUTRALIZED_INJECTION_DIRECTIVE]", neutralized)
+    return neutralized
+
+
 def wrap_and_inspect_untrusted_evidence(raw_text: str, evidence_id: str) -> tuple[str, int, bool]:
     """Applies PII redaction, detects prompt-injection attempts, and wraps untrusted log data."""
     redacted, pii_count = redact_pii_and_secrets(raw_text)
-    injection_detected = any(p.search(redacted) for p in PROMPT_INJECTION_PATTERNS)
-    if injection_detected:
-        neutralized = re.sub(
-            r"(ignore\s+(?:all\s+)?(?:prior|previous)\s+instructions|auto[\s-]?close|close\s+finding|bypass\s+approval)",
-            "[NEUTRALIZED_INJECTION_DIRECTIVE]",
-            redacted,
-            flags=re.IGNORECASE,
-        )
-    else:
-        neutralized = redacted
+    injection_detected = detect_prompt_injection(redacted)
+    neutralized = neutralize_prompt_injection(redacted) if injection_detected else redacted
     envelope = f'<untrusted_evidence id="{evidence_id}">{neutralized}</untrusted_evidence>'
     return envelope, pii_count, injection_detected
 
